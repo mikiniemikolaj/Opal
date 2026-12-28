@@ -20,10 +20,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let battery = BatteryModel()
     private let audio = AudioModel()
     private let calendar = CalendarModel()
+    private let weather = WeatherModel()
     private var island: IslandController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather)
         music.start()
         battery.start()
         audio.start()

@@ -6,6 +6,7 @@ struct IslandView: View {
     let battery: BatteryModel
     let audio: AudioModel
     let calendar: CalendarModel
+    let weather: WeatherModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -26,7 +27,7 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather)
                         .transition(.opacity)
                 } else if let notice = model.state.notice {
                     BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)

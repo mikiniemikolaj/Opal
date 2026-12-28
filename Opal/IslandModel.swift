@@ -16,6 +16,7 @@ struct IslandState: Equatable {
 final class IslandModel: ObservableObject {
     @Published var state = IslandState()
     @Published var tab = IslandTab.home
+    @Published var isEditing = false
     @Published var metrics: IslandMetrics
 
     init(metrics: IslandMetrics) {

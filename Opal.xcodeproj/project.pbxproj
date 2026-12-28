@@ -169,8 +169,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Opal pokazuje wydarzenia z kalendarza w wyspie.";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Opal pokazuje utwór ze Spotify i Apple Music oraz steruje odtwarzaniem.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Opal pokazuje wydarzenia z kalendarza w wyspie.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -198,8 +198,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Opal pokazuje wydarzenia z kalendarza w wyspie.";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Opal pokazuje utwór ze Spotify i Apple Music oraz steruje odtwarzaniem.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Opal pokazuje wydarzenia z kalendarza w wyspie.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

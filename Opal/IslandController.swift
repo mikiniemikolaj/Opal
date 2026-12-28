@@ -8,6 +8,7 @@ final class IslandController {
     let panel = IslandPanel()
     private let music: MusicModel
     private let calendar: CalendarModel
+    private let weather: WeatherModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
@@ -15,15 +16,16 @@ final class IslandController {
     private var noticeTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
+        self.weather = weather
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -42,6 +44,14 @@ final class IslandController {
         music.$track
             .sink { [weak self] in self?.updateActivity(for: $0) }
             .store(in: &subscriptions)
+        model.$isEditing
+            .removeDuplicates()
+            .dropFirst()
+            .sink { [weak self] in self?.setTyping($0) }
+            .store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
+            .sink { [weak self] _ in self?.model.isEditing = false }
+            .store(in: &subscriptions)
         battery.notices
             .sink { [weak self] in self?.show($0) }
             .store(in: &subscriptions)
@@ -53,6 +63,7 @@ final class IslandController {
         if expanded {
             music.refresh()
             calendar.refresh()
+            weather.refreshIfNeeded()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         }
     }
@@ -101,6 +112,21 @@ final class IslandController {
         }
     }
 
+    private func setTyping(_ isTyping: Bool) {
+        guard panel.acceptsTyping != isTyping else { return }
+        panel.acceptsTyping = isTyping
+        if isTyping {
+            panel.makeKey()
+        } else if panel.isKeyWindow {
+            panel.orderOut(nil)
+            panel.orderFrontRegardless()
+        }
+    }
+
+    private var shouldStayExpanded: Bool {
+        model.isEditing || pointerIsOverIsland
+    }
+
     private var pointerIsOverIsland: Bool {
         model.metrics.islandFrame(for: model.state).insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
     }
@@ -109,9 +135,9 @@ final class IslandController {
         guard hoverTask == nil else { return }
         hoverTask = Task { [weak self] in
             while let self, self.model.state.isExpanded || self.panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation) {
-                let target = self.pointerIsOverIsland
+                let target = self.shouldStayExpanded
                 try? await Task.sleep(for: .milliseconds(target ? 80 : 250))
-                if self.pointerIsOverIsland == target {
+                if self.shouldStayExpanded == target {
                     self.setExpanded(target)
                 }
             }

@@ -3,12 +3,14 @@ import SwiftUI
 enum IslandTab: CaseIterable {
     case home
     case calendar
+    case weather
     case audio
 
     var symbol: String {
         switch self {
         case .home: "house.fill"
         case .calendar: "calendar"
+        case .weather: "cloud.sun.fill"
         case .audio: "speaker.wave.2.fill"
         }
     }
@@ -17,6 +19,7 @@ enum IslandTab: CaseIterable {
         switch self {
         case .home: "Start"
         case .calendar: "Kalendarz"
+        case .weather: "Pogoda"
         case .audio: "Dźwięk"
         }
     }
@@ -28,12 +31,16 @@ struct ExpandedView: View {
     @ObservedObject var battery: BatteryModel
     let audio: AudioModel
     let calendar: CalendarModel
+    let weather: WeatherModel
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 ForEach(IslandTab.allCases, id: \.self) { tab in
-                    TabButton(tab: tab, isSelected: model.tab == tab) { model.tab = tab }
+                    TabButton(tab: tab, isSelected: model.tab == tab) {
+                        model.isEditing = false
+                        model.tab = tab
+                    }
                 }
                 Spacer()
                 if let state = battery.state {
@@ -62,6 +69,8 @@ struct ExpandedView: View {
             }
         case .calendar:
             CalendarView(calendar: calendar)
+        case .weather:
+            WeatherView(model: model, weather: weather)
         case .audio:
             AudioView(audio: audio)
         }
