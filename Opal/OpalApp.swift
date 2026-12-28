@@ -16,9 +16,11 @@ struct OpalApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let music = MusicModel()
     private var island: IslandController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController()
+        island = IslandController(music: music)
+        music.start()
     }
 }

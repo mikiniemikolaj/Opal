@@ -2,6 +2,7 @@ import SwiftUI
 
 struct IslandView: View {
     @ObservedObject var model: IslandModel
+    @ObservedObject var music: MusicModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -18,7 +19,8 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.isExpanded {
-                    ClockView()
+                    content
+                        .padding(.horizontal, 34)
                         .padding(.top, model.metrics.notchSize.height)
                         .frame(width: IslandMetrics.expandedSize.width,
                                height: IslandMetrics.expandedSize.height)
@@ -33,6 +35,16 @@ struct IslandView: View {
                        value: model.isExpanded)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder private var content: some View {
+        if let track = music.track {
+            MusicView(music: music, track: track)
+        } else if let player = music.deniedPlayer {
+            AccessView(player: player)
+        } else {
+            ClockView()
+        }
     }
 }
 

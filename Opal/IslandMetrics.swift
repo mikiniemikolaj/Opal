@@ -1,7 +1,7 @@
 import AppKit
 
 struct IslandMetrics: Equatable {
-    static let expandedSize = CGSize(width: 520, height: 170)
+    static let expandedSize = CGSize(width: 520, height: 172)
     static let shadowMargin: CGFloat = 24
 
     let screenFrame: CGRect

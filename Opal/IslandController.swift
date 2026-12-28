@@ -5,17 +5,19 @@ import SwiftUI
 final class IslandController {
     let model: IslandModel
     let panel = IslandPanel()
+    private let music: MusicModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
 
-    init?() {
+    init?(music: MusicModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
+        self.music = music
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = NSHostingView(rootView: IslandView(model: model))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -39,6 +41,7 @@ final class IslandController {
         if expanded {
             panel.setFrame(model.metrics.expandedWindowFrame, display: true)
             model.isExpanded = true
+            music.refresh()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         } else {
             model.isExpanded = false

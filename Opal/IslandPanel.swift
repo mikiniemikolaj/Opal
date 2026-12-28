@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 final class IslandPanel: NSPanel {
     init() {
@@ -23,6 +24,12 @@ final class IslandPanel: NSPanel {
 
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect {
         frameRect
+    }
+}
+
+final class IslandHostingView: NSHostingView<IslandView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
     }
 }
 
