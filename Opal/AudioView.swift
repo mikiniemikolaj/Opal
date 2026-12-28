@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AudioView: View {
     @ObservedObject var audio: AudioModel
+    @ObservedObject var headphones: HeadphonesModel
 
     var body: some View {
         VStack(spacing: 10) {
@@ -9,7 +10,7 @@ struct AudioView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     ForEach(audio.devices) { device in
-                        DeviceButton(device: device, isSelected: device.id == audio.currentID) {
+                        DeviceButton(device: device, connected: headphones.connected.first { $0.uid == device.uid }, isSelected: device.id == audio.currentID) {
                             audio.select(device)
                         }
                     }
@@ -70,6 +71,7 @@ private struct VolumeRow: View {
 
 private struct DeviceButton: View {
     let device: AudioDevice
+    let connected: Headphones?
     let isSelected: Bool
     let action: () -> Void
     @State private var isHovered = false
@@ -77,11 +79,16 @@ private struct DeviceButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                Image(systemName: device.symbol)
+                Image(systemName: connected?.symbol ?? device.symbol)
                     .frame(width: 18)
                 Text(device.name)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if let percent = connected?.info.lowest {
+                    Text("\(percent)%")
+                        .monospacedDigit()
+                        .opacity(0.6)
+                }
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(isSelected ? .black : .white)

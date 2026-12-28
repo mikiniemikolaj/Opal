@@ -10,6 +10,7 @@ final class AppSettings: ObservableObject {
         static let music = "showsMusicActivity"
         static let battery = "showsBatteryNotices"
         static let timer = "showsTimerNotices"
+        static let headphones = "showsHeadphones"
         static let meetings = "showsMeetingReminders"
     }
 
@@ -31,6 +32,9 @@ final class AppSettings: ObservableObject {
     @Published var showsTimerNotices: Bool {
         didSet { defaults.set(showsTimerNotices, forKey: Key.timer) }
     }
+    @Published var showsHeadphones: Bool {
+        didSet { defaults.set(showsHeadphones, forKey: Key.headphones) }
+    }
     @Published var showsMeetingReminders: Bool {
         didSet { defaults.set(showsMeetingReminders, forKey: Key.meetings) }
     }
@@ -39,13 +43,14 @@ final class AppSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.music: true, Key.battery: true, Key.timer: true, Key.meetings: true])
+        defaults.register(defaults: [Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true])
         theme = defaults.string(forKey: Key.theme).flatMap(IslandTheme.init) ?? .black
         tabOrder = Self.completeOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(IslandTab.init)).subtracting([.home])
         showsMusicActivity = defaults.bool(forKey: Key.music)
         showsBatteryNotices = defaults.bool(forKey: Key.battery)
         showsTimerNotices = defaults.bool(forKey: Key.timer)
+        showsHeadphones = defaults.bool(forKey: Key.headphones)
         showsMeetingReminders = defaults.bool(forKey: Key.meetings)
     }
 

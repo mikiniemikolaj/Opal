@@ -5,8 +5,8 @@ struct IslandMetrics: Equatable {
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
     static let timerWidth: CGFloat = 54
-    static let reminderWidth: CGFloat = 430
-    static let reminderHeight: CGFloat = 64
+    static let bannerWidth: CGFloat = 430
+    static let bannerHeight: CGFloat = 64
     static let noticeWidth: CGFloat = 92
 
     let screenFrame: CGRect
@@ -24,8 +24,8 @@ struct IslandMetrics: Equatable {
 
     func islandSize(for state: IslandState) -> CGSize {
         guard !state.isExpanded else { return Self.expandedSize }
-        guard state.reminder == nil else {
-            return CGSize(width: Self.reminderWidth, height: notchSize.height + Self.reminderHeight)
+        guard state.banner == nil else {
+            return CGSize(width: Self.bannerWidth, height: notchSize.height + Self.bannerHeight)
         }
         return CGSize(width: notchSize.width + (state.sideWidth + IslandShape.collapsedTopRadius) * 2,
                       height: notchSize.height)

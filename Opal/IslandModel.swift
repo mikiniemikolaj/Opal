@@ -6,15 +6,20 @@ enum IslandNotice: Equatable {
     case timer(TimerKind)
 }
 
+enum IslandBanner: Equatable {
+    case meeting(CalendarEvent)
+    case headphones(Headphones)
+}
+
 struct IslandState: Equatable {
     var isExpanded = false
     var showsMusic = false
     var showsTimer = false
     var notice: IslandNotice?
-    var reminder: CalendarEvent?
+    var banner: IslandBanner?
 
     var isOpen: Bool {
-        isExpanded || reminder != nil
+        isExpanded || banner != nil
     }
 
     var sideWidth: CGFloat {
@@ -30,7 +35,7 @@ final class IslandModel: ObservableObject {
     @Published var tab = IslandTab.home
     @Published var isEditing = false
     @Published var metrics: IslandMetrics
-    let reminderClosed = PassthroughSubject<Void, Never>()
+    let bannerClosed = PassthroughSubject<Void, Never>()
 
     init(metrics: IslandMetrics) {
         self.metrics = metrics

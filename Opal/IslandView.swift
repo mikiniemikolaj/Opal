@@ -10,6 +10,7 @@ struct IslandView: View {
     let timer: TimerModel
     let meetings: MeetingModel
     let settings: AppSettings
+    let headphones: HeadphonesModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -30,18 +31,11 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, settings: settings)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, settings: settings, headphones: headphones)
                         .transition(.blurReplace)
-                } else if let event = model.state.reminder {
-                    MeetingReminderView(event: event, notchHeight: model.metrics.notchSize.height) {
-                        meetings.join(event)
-                        model.reminderClosed.send()
-                    } onDismiss: {
-                        meetings.silence(event)
-                        model.reminderClosed.send()
-                    }
-                    .id(event.id)
-                    .transition(.blurReplace)
+                } else if let banner = model.state.banner {
+                    bannerView(banner)
+                        .transition(.blurReplace)
                 } else if let notice = model.state.notice {
                     noticeView(notice)
                         .frame(width: size.width)
@@ -68,6 +62,23 @@ struct IslandView: View {
             .animation(animation, value: model.state)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder private func bannerView(_ banner: IslandBanner) -> some View {
+        switch banner {
+        case .meeting(let event):
+            MeetingReminderView(event: event, notchHeight: model.metrics.notchSize.height) {
+                meetings.join(event)
+                model.bannerClosed.send()
+            } onDismiss: {
+                meetings.silence(event)
+                model.bannerClosed.send()
+            }
+            .id(event.id)
+        case .headphones(let device):
+            HeadphonesBannerView(device: device, headphones: headphones, notchHeight: model.metrics.notchSize.height)
+                .id(device.uid)
+        }
     }
 
     @ViewBuilder private func noticeView(_ notice: IslandNotice) -> some View {

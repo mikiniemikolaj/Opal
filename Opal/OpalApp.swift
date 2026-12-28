@@ -40,17 +40,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let timer = TimerModel()
     private let meetings = MeetingModel()
     private let settings = AppSettings()
+    private let headphones = HeadphonesModel()
     private(set) lazy var settingsWindow = SettingsWindow(settings: settings)
     private var island: IslandController?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()
         battery.start()
-        audio.start()
+        headphones.start(with: audio)
         meetings.start(with: calendar)
         calendar.start()
     }

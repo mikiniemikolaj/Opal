@@ -37,6 +37,7 @@ struct ExpandedView: View {
     let weather: WeatherModel
     let timer: TimerModel
     @ObservedObject var settings: AppSettings
+    let headphones: HeadphonesModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabs
 
@@ -100,7 +101,7 @@ struct ExpandedView: View {
         case .weather:
             WeatherView(model: model, weather: weather)
         case .audio:
-            AudioView(audio: audio)
+            AudioView(audio: audio, headphones: headphones)
         case .timer:
             TimerView(timer: timer)
         }

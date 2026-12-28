@@ -23,6 +23,7 @@ struct SettingsView: View {
             Section("Przy notchu") {
                 Toggle("Okładka i korektor podczas muzyki", isOn: $settings.showsMusicActivity)
                 Toggle("Ładowarka i niski poziom baterii", isOn: $settings.showsBatteryNotices)
+                Toggle("Podłączenie słuchawek", isOn: $settings.showsHeadphones)
                 Toggle("Koniec minutnika i Pomodoro", isOn: $settings.showsTimerNotices)
                 Toggle("Przypomnienia o spotkaniach", isOn: $settings.showsMeetingReminders)
             }

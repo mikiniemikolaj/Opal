@@ -6,6 +6,11 @@ struct AudioDevice: Identifiable, Equatable {
     let name: String
     let transport: UInt32
     let isHeadphones: Bool
+    var uid = ""
+
+    var isBluetooth: Bool {
+        [kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE].contains(transport)
+    }
 
     var symbol: String {
         if isHeadphones { return "headphones" }
@@ -31,10 +36,11 @@ enum AudioHardware {
     static func outputDevices() -> [AudioDevice] {
         deviceIDs().compactMap { id in
             let canBeDefault = address(kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyScopeOutput)
-            guard read(canBeDefault, of: id, initial: UInt32(0)) == 1, let name = name(of: id) else { return nil }
+            guard read(canBeDefault, of: id, initial: UInt32(0)) == 1, let name = string(kAudioObjectPropertyName, of: id) else { return nil }
             let transport = read(address(kAudioDevicePropertyTransportType), of: id, initial: UInt32(0)) ?? 0
             let source = read(address(kAudioDevicePropertyDataSource, kAudioDevicePropertyScopeOutput), of: id, initial: UInt32(0))
-            return AudioDevice(id: id, name: name, transport: transport, isHeadphones: source == headphonesSource)
+            return AudioDevice(id: id, name: name, transport: transport, isHeadphones: source == headphonesSource,
+                               uid: string(kAudioDevicePropertyDeviceUID, of: id) ?? "")
         }
     }
 
@@ -76,12 +82,12 @@ enum AudioHardware {
         return Array(ids.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
     }
 
-    private static func name(of id: AudioObjectID) -> String? {
-        var property = address(kAudioObjectPropertyName)
-        var name: Unmanaged<CFString>?
+    private static func string(_ selector: AudioObjectPropertySelector, of id: AudioObjectID) -> String? {
+        var property = address(selector)
+        var text: Unmanaged<CFString>?
         var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &name) == noErr else { return nil }
-        return name?.takeRetainedValue() as String?
+        guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &text) == noErr else { return nil }
+        return text?.takeRetainedValue() as String?
     }
 
     private static func address(_ selector: AudioObjectPropertySelector,

@@ -11,26 +11,28 @@ final class IslandController {
     private let weather: WeatherModel
     private let meetings: MeetingModel
     private let settings: AppSettings
+    private let headphones: HeadphonesModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
     private var noticeTask: Task<Void, Never>?
-    private var reminderTask: Task<Void, Never>?
+    private var bannerTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
         self.weather = weather
         self.meetings = meetings
         self.settings = settings
+        self.headphones = headphones
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -64,10 +66,14 @@ final class IslandController {
             .store(in: &subscriptions)
         meetings.reminders
             .filter { _ in settings.showsMeetingReminders }
-            .sink { [weak self] in self?.remind(of: $0) }
+            .sink { [weak self] in self?.present(.meeting($0), for: .seconds(20)) }
             .store(in: &subscriptions)
-        model.reminderClosed
-            .sink { [weak self] in self?.closeReminder() }
+        headphones.arrivals
+            .filter { _ in settings.showsHeadphones }
+            .sink { [weak self] in self?.present(.headphones($0), for: .seconds(5)) }
+            .store(in: &subscriptions)
+        model.bannerClosed
+            .sink { [weak self] in self?.closeBanner() }
             .store(in: &subscriptions)
         timer.finished
             .filter { _ in settings.showsTimerNotices }
@@ -87,6 +93,7 @@ final class IslandController {
             music.refresh()
             calendar.refresh()
             weather.refreshIfNeeded()
+            headphones.refresh()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         }
     }
@@ -135,22 +142,23 @@ final class IslandController {
         }
     }
 
-    private func remind(of event: CalendarEvent) {
-        change { $0.reminder = event }
-        reminderTask?.cancel()
-        reminderTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(20))
+    private func present(_ banner: IslandBanner, for duration: Duration) {
+        if case .meeting = model.state.banner, case .headphones = banner { return }
+        change { $0.banner = banner }
+        bannerTask?.cancel()
+        bannerTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
             while let self, !Task.isCancelled, !self.model.state.isExpanded, self.pointerIsOverIsland {
                 try? await Task.sleep(for: .milliseconds(500))
             }
             guard !Task.isCancelled else { return }
-            self?.closeReminder()
+            self?.closeBanner()
         }
     }
 
-    private func closeReminder() {
-        reminderTask?.cancel()
-        change { $0.reminder = nil }
+    private func closeBanner() {
+        bannerTask?.cancel()
+        change { $0.banner = nil }
     }
 
     private func setTyping(_ isTyping: Bool) {
@@ -165,7 +173,7 @@ final class IslandController {
     }
 
     private var shouldStayExpanded: Bool {
-        model.isEditing || (pointerIsOverIsland && (model.state.isExpanded || model.state.reminder == nil))
+        model.isEditing || (pointerIsOverIsland && (model.state.isExpanded || model.state.banner == nil))
     }
 
     private var pointerIsOverIsland: Bool {

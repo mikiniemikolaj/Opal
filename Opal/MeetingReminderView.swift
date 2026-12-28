@@ -40,9 +40,9 @@ struct MeetingReminderView: View {
         }
         .padding(.leading, 30)
         .padding(.trailing, 24)
-        .frame(height: IslandMetrics.reminderHeight)
+        .frame(height: IslandMetrics.bannerHeight)
         .padding(.top, notchHeight)
-        .frame(width: IslandMetrics.reminderWidth)
+        .frame(width: IslandMetrics.bannerWidth)
     }
 
     private func detail(at date: Date) -> String {
