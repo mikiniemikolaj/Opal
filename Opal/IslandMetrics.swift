@@ -1,7 +1,10 @@
 import AppKit
 
 struct IslandMetrics: Equatable {
-    static let expandedSize = CGSize(width: 520, height: 190)
+    static let expandedPadding: CGFloat = 34
+    static let tabWidth: CGFloat = 30
+    static let tabSpacing: CGFloat = 4
+    private static let expandedSideWidth: CGFloat = 170
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
     static let timerWidth: CGFloat = 54
@@ -11,6 +14,15 @@ struct IslandMetrics: Equatable {
 
     let screenFrame: CGRect
     let notchSize: CGSize
+
+    var expandedSize: CGSize {
+        CGSize(width: max(520, notchSize.width + Self.expandedSideWidth * 2), height: 190)
+    }
+
+    var tabsBeforeNotch: Int {
+        let space = (expandedSize.width - notchSize.width) / 2 - Self.expandedPadding
+        return Int((space + Self.tabSpacing) / (Self.tabWidth + Self.tabSpacing))
+    }
 
     func islandFrame(for state: IslandState) -> CGRect {
         frame(for: islandSize(for: state))
@@ -23,7 +35,7 @@ struct IslandMetrics: Equatable {
     }
 
     func islandSize(for state: IslandState) -> CGSize {
-        guard !state.isExpanded else { return Self.expandedSize }
+        guard !state.isExpanded else { return expandedSize }
         guard state.banner == nil else {
             return CGSize(width: Self.bannerWidth, height: notchSize.height + Self.bannerHeight)
         }

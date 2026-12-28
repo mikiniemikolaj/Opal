@@ -80,7 +80,7 @@ struct CoverBackdrop: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: IslandMetrics.expandedSize.width, height: IslandMetrics.expandedSize.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0.12), .init(color: .black, location: 0.85)],
                              startPoint: .top, endPoint: .bottom))

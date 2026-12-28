@@ -43,16 +43,23 @@ struct ExpandedView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                ForEach(settings.visibleTabs, id: \.self) { tab in
-                    TabButton(tab: tab, isSelected: model.tab == tab, namespace: tabs) { open(tab) }
+            HStack(spacing: 0) {
+                tabRow(settings.visibleTabs.prefix(model.metrics.tabsBeforeNotch))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear
+                    .frame(width: model.metrics.notchSize.width)
+                HStack(spacing: 0) {
+                    tabRow(settings.visibleTabs.dropFirst(model.metrics.tabsBeforeNotch))
+                    Spacer(minLength: 4)
+                    if let state = battery.state {
+                        BatteryLabel(state: state)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.6))
+                            .fixedSize()
+                    }
                 }
-                Spacer()
-                if let state = battery.state {
-                    BatteryLabel(state: state)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                }
+                .padding(.leading, 4)
+                .frame(maxWidth: .infinity)
             }
             .frame(height: model.metrics.notchSize.height)
             content
@@ -60,8 +67,8 @@ struct ExpandedView: View {
                 .id(model.tab)
                 .transition(.blurReplace)
         }
-        .padding(.horizontal, 34)
-        .frame(width: IslandMetrics.expandedSize.width, height: IslandMetrics.expandedSize.height)
+        .padding(.horizontal, IslandMetrics.expandedPadding)
+        .frame(width: model.metrics.expandedSize.width, height: model.metrics.expandedSize.height)
         .background {
             ZStack {
                 ThemeBackdrop(theme: settings.theme)
@@ -72,6 +79,14 @@ struct ExpandedView: View {
         }
         .onChange(of: settings.visibleTabs, initial: true) {
             if !settings.visibleTabs.contains(model.tab) { model.tab = .home }
+        }
+    }
+
+    private func tabRow(_ items: ArraySlice<IslandTab>) -> some View {
+        HStack(spacing: IslandMetrics.tabSpacing) {
+            ForEach(items, id: \.self) { tab in
+                TabButton(tab: tab, isSelected: model.tab == tab, namespace: tabs) { open(tab) }
+            }
         }
     }
 
@@ -120,7 +135,7 @@ private struct TabButton: View {
             Image(systemName: tab.symbol)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white.opacity(isSelected ? 1 : 0.5))
-                .frame(width: 30, height: 22)
+                .frame(width: IslandMetrics.tabWidth, height: 22)
                 .background {
                     if isSelected {
                         Capsule()
