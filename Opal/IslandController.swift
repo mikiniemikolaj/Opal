@@ -20,7 +20,7 @@ final class IslandController {
     private var bannerTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
@@ -32,7 +32,7 @@ final class IslandController {
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds

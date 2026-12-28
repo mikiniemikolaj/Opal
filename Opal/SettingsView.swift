@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject var clipboard: ClipboardModel
     @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
     @AppStorage(LockScreenStyle.key) private var lockScreenStyle = LockScreenStyle.classic
 
@@ -26,6 +27,11 @@ struct SettingsView: View {
                 Toggle("Podłączenie słuchawek", isOn: $settings.showsHeadphones)
                 Toggle("Koniec minutnika i Pomodoro", isOn: $settings.showsTimerNotices)
                 Toggle("Przypomnienia o spotkaniach", isOn: $settings.showsMeetingReminders)
+            }
+            Section {
+                Toggle("Historia schowka", isOn: Binding { clipboard.isEnabled } set: { $0 ? clipboard.enable() : clipboard.disable() })
+            } footer: {
+                Text("Pomija hasła z menedżerów haseł. Historia znika po zamknięciu Opala.")
             }
             Section("Ekran blokady") {
                 Toggle("Muzyka na ekranie blokady", isOn: $showsLockScreenMusic)

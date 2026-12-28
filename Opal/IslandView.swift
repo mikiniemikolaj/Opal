@@ -11,6 +11,7 @@ struct IslandView: View {
     let meetings: MeetingModel
     let settings: AppSettings
     let headphones: HeadphonesModel
+    let clipboard: ClipboardModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -31,7 +32,7 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, settings: settings, headphones: headphones)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, settings: settings, headphones: headphones, clipboard: clipboard)
                         .transition(.blurReplace)
                 } else if let banner = model.state.banner {
                     bannerView(banner)
