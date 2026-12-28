@@ -2,11 +2,13 @@ import SwiftUI
 
 enum IslandTab: CaseIterable {
     case home
+    case calendar
     case audio
 
     var symbol: String {
         switch self {
         case .home: "house.fill"
+        case .calendar: "calendar"
         case .audio: "speaker.wave.2.fill"
         }
     }
@@ -14,6 +16,7 @@ enum IslandTab: CaseIterable {
     var title: String {
         switch self {
         case .home: "Start"
+        case .calendar: "Kalendarz"
         case .audio: "Dźwięk"
         }
     }
@@ -24,6 +27,7 @@ struct ExpandedView: View {
     @ObservedObject var music: MusicModel
     @ObservedObject var battery: BatteryModel
     let audio: AudioModel
+    let calendar: CalendarModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,6 +60,8 @@ struct ExpandedView: View {
             } else {
                 ClockView()
             }
+        case .calendar:
+            CalendarView(calendar: calendar)
         case .audio:
             AudioView(audio: audio)
         }

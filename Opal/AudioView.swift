@@ -17,7 +17,7 @@ struct AudioView: View {
             }
             .scrollIndicators(.never)
         }
-        .frame(height: 108)
+        .frame(height: 120)
     }
 }
 

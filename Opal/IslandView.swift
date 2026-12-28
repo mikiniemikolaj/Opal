@@ -5,6 +5,7 @@ struct IslandView: View {
     @ObservedObject var music: MusicModel
     let battery: BatteryModel
     let audio: AudioModel
+    let calendar: CalendarModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -25,7 +26,7 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar)
                         .transition(.opacity)
                 } else if let notice = model.state.notice {
                     BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
@@ -60,6 +61,6 @@ struct ClockView: View {
                     .foregroundStyle(.white.opacity(0.6))
             }
         }
-        .environment(\.locale, Locale(identifier: "pl_PL"))
+        .environment(\.locale, .polish)
     }
 }

@@ -7,7 +7,7 @@ struct MusicView: View {
     var body: some View {
         HStack(spacing: 18) {
             ArtworkView(image: music.artwork)
-                .frame(width: 104, height: 104)
+                .frame(width: 116, height: 116)
             VStack(alignment: .leading, spacing: 0) {
                 Text(track.title)
                     .font(.system(size: 16, weight: .semibold))
@@ -35,7 +35,7 @@ struct MusicView: View {
             }
             .lineLimit(1)
         }
-        .frame(height: 108)
+        .frame(height: 120)
     }
 }
 

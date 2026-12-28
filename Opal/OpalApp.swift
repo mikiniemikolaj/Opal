@@ -19,12 +19,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let music = MusicModel()
     private let battery = BatteryModel()
     private let audio = AudioModel()
+    private let calendar = CalendarModel()
     private var island: IslandController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(music: music, battery: battery, audio: audio)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar)
         music.start()
         battery.start()
         audio.start()
+        calendar.start()
     }
 }

@@ -7,6 +7,7 @@ final class IslandController {
     let model: IslandModel
     let panel = IslandPanel()
     private let music: MusicModel
+    private let calendar: CalendarModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
@@ -14,14 +15,15 @@ final class IslandController {
     private var noticeTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
+        self.calendar = calendar
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -50,6 +52,7 @@ final class IslandController {
         change { $0.isExpanded = expanded }
         if expanded {
             music.refresh()
+            calendar.refresh()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
         }
     }
