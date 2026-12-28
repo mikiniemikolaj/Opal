@@ -3,18 +3,25 @@ import SwiftUI
 struct HomeView: View {
     @ObservedObject var calendar: CalendarModel
     @ObservedObject var weather: WeatherModel
+    let tabs: [IslandTab]
     let onOpen: (IslandTab) -> Void
+
+    private var showsCards: Bool {
+        tabs.contains(.calendar) || tabs.contains(.weather)
+    }
 
     var body: some View {
         TimelineView(.everyMinute) { context in
             HStack(spacing: 20) {
                 ClockView(date: context.date)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(spacing: 8) {
-                    eventCard(at: context.date)
-                    weatherCard
+                    .frame(maxWidth: .infinity, alignment: showsCards ? .leading : .center)
+                if showsCards {
+                    VStack(spacing: 8) {
+                        if tabs.contains(.calendar) { eventCard(at: context.date) }
+                        if tabs.contains(.weather) { weatherCard }
+                    }
+                    .frame(width: 224)
                 }
-                .frame(width: 224)
             }
         }
         .frame(height: 124)

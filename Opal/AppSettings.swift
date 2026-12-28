@@ -1,0 +1,87 @@
+import Combine
+import Foundation
+
+@MainActor
+final class AppSettings: ObservableObject {
+    private enum Key {
+        static let theme = "islandTheme"
+        static let tabOrder = "tabOrder"
+        static let hiddenTabs = "hiddenTabs"
+        static let music = "showsMusicActivity"
+        static let battery = "showsBatteryNotices"
+        static let timer = "showsTimerNotices"
+        static let meetings = "showsMeetingReminders"
+    }
+
+    @Published var theme: IslandTheme {
+        didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
+    }
+    @Published private(set) var tabOrder: [IslandTab] {
+        didSet { defaults.set(tabOrder.map(\.rawValue), forKey: Key.tabOrder) }
+    }
+    @Published private var hiddenTabs: Set<IslandTab> {
+        didSet { defaults.set(hiddenTabs.map(\.rawValue).sorted(), forKey: Key.hiddenTabs) }
+    }
+    @Published var showsMusicActivity: Bool {
+        didSet { defaults.set(showsMusicActivity, forKey: Key.music) }
+    }
+    @Published var showsBatteryNotices: Bool {
+        didSet { defaults.set(showsBatteryNotices, forKey: Key.battery) }
+    }
+    @Published var showsTimerNotices: Bool {
+        didSet { defaults.set(showsTimerNotices, forKey: Key.timer) }
+    }
+    @Published var showsMeetingReminders: Bool {
+        didSet { defaults.set(showsMeetingReminders, forKey: Key.meetings) }
+    }
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        defaults.register(defaults: [Key.music: true, Key.battery: true, Key.timer: true, Key.meetings: true])
+        theme = defaults.string(forKey: Key.theme).flatMap(IslandTheme.init) ?? .black
+        tabOrder = Self.completeOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
+        hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(IslandTab.init)).subtracting([.home])
+        showsMusicActivity = defaults.bool(forKey: Key.music)
+        showsBatteryNotices = defaults.bool(forKey: Key.battery)
+        showsTimerNotices = defaults.bool(forKey: Key.timer)
+        showsMeetingReminders = defaults.bool(forKey: Key.meetings)
+    }
+
+    var visibleTabs: [IslandTab] {
+        tabOrder.filter(isVisible)
+    }
+
+    func isVisible(_ tab: IslandTab) -> Bool {
+        !hiddenTabs.contains(tab)
+    }
+
+    func setVisible(_ visible: Bool, for tab: IslandTab) {
+        guard tab != .home else { return }
+        if visible {
+            hiddenTabs.remove(tab)
+        } else {
+            hiddenTabs.insert(tab)
+        }
+    }
+
+    func canMove(_ tab: IslandTab, by offset: Int) -> Bool {
+        tabOrder.firstIndex(of: tab).map { tabOrder.indices.contains($0 + offset) } ?? false
+    }
+
+    func move(_ tab: IslandTab, by offset: Int) {
+        guard canMove(tab, by: offset), let index = tabOrder.firstIndex(of: tab) else { return }
+        var order = tabOrder
+        order.swapAt(index, index + offset)
+        tabOrder = order
+    }
+
+    private static func completeOrder(_ saved: [String]) -> [IslandTab] {
+        var order: [IslandTab] = []
+        for tab in saved.compactMap(IslandTab.init) + IslandTab.allCases where !order.contains(tab) {
+            order.append(tab)
+        }
+        return order
+    }
+}

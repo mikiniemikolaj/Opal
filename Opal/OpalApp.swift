@@ -17,6 +17,10 @@ struct OpalApp: App {
             }
             .disabled(!showsLockScreenMusic)
             Divider()
+            Button("Ustawienia…") {
+                delegate.settingsWindow.show()
+            }
+            .keyboardShortcut(",")
             Button("Zakończ Opal") {
                 NSApplication.shared.terminate(nil)
             }
@@ -35,11 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let weather = WeatherModel()
     private let timer = TimerModel()
     private let meetings = MeetingModel()
+    private let settings = AppSettings()
+    private(set) lazy var settingsWindow = SettingsWindow(settings: settings)
     private var island: IslandController?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()

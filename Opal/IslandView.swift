@@ -9,6 +9,7 @@ struct IslandView: View {
     let weather: WeatherModel
     let timer: TimerModel
     let meetings: MeetingModel
+    let settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -29,7 +30,7 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, settings: settings)
                         .transition(.blurReplace)
                 } else if let event = model.state.reminder {
                     MeetingReminderView(event: event, notchHeight: model.metrics.notchSize.height) {

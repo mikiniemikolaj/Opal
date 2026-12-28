@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum IslandTab: CaseIterable {
+enum IslandTab: String, CaseIterable {
     case home
     case calendar
     case weather
@@ -36,13 +36,14 @@ struct ExpandedView: View {
     let calendar: CalendarModel
     let weather: WeatherModel
     let timer: TimerModel
+    @ObservedObject var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabs
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(IslandTab.allCases, id: \.self) { tab in
+                ForEach(settings.visibleTabs, id: \.self) { tab in
                     TabButton(tab: tab, isSelected: model.tab == tab, namespace: tabs) { open(tab) }
                 }
                 Spacer()
@@ -61,9 +62,20 @@ struct ExpandedView: View {
         .padding(.horizontal, 34)
         .frame(width: IslandMetrics.expandedSize.width, height: IslandMetrics.expandedSize.height)
         .background {
-            CoverBackdrop(cover: music.cover)
-                .opacity(model.tab == .home && music.track != nil ? 1 : 0)
+            ZStack {
+                ThemeBackdrop(theme: settings.theme)
+                    .opacity(showsCover ? 0 : 1)
+                CoverBackdrop(cover: music.cover)
+                    .opacity(showsCover ? 1 : 0)
+            }
         }
+        .onChange(of: settings.visibleTabs, initial: true) {
+            if !settings.visibleTabs.contains(model.tab) { model.tab = .home }
+        }
+    }
+
+    private var showsCover: Bool {
+        model.tab == .home && music.track != nil && music.cover != nil
     }
 
     private func open(_ tab: IslandTab) {
@@ -81,7 +93,7 @@ struct ExpandedView: View {
             } else if let player = music.deniedPlayer {
                 AccessView(player: player)
             } else {
-                HomeView(calendar: calendar, weather: weather, onOpen: open)
+                HomeView(calendar: calendar, weather: weather, tabs: settings.visibleTabs, onOpen: open)
             }
         case .calendar:
             CalendarView(calendar: calendar)

@@ -10,6 +10,7 @@ final class IslandController {
     private let calendar: CalendarModel
     private let weather: WeatherModel
     private let meetings: MeetingModel
+    private let settings: AppSettings
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
@@ -18,17 +19,18 @@ final class IslandController {
     private var reminderTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
         self.weather = weather
         self.meetings = meetings
+        self.settings = settings
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -45,7 +47,8 @@ final class IslandController {
             MainActor.assumeIsolated { self?.screensChanged() }
         }
         music.$track
-            .sink { [weak self] in self?.updateActivity(for: $0) }
+            .combineLatest(settings.$showsMusicActivity)
+            .sink { [weak self] track, isOn in self?.updateActivity(for: isOn ? track : nil) }
             .store(in: &subscriptions)
         model.$isEditing
             .removeDuplicates()
@@ -56,15 +59,18 @@ final class IslandController {
             .sink { [weak self] _ in self?.model.isEditing = false }
             .store(in: &subscriptions)
         battery.notices
+            .filter { _ in settings.showsBatteryNotices }
             .sink { [weak self] in self?.show(.battery($0), for: .seconds(3)) }
             .store(in: &subscriptions)
         meetings.reminders
+            .filter { _ in settings.showsMeetingReminders }
             .sink { [weak self] in self?.remind(of: $0) }
             .store(in: &subscriptions)
         model.reminderClosed
             .sink { [weak self] in self?.closeReminder() }
             .store(in: &subscriptions)
         timer.finished
+            .filter { _ in settings.showsTimerNotices }
             .sink { [weak self] in self?.show(.timer($0), for: .seconds(6)) }
             .store(in: &subscriptions)
         timer.$session
