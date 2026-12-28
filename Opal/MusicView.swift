@@ -41,9 +41,11 @@ struct MusicView: View {
 
 struct ArtworkView: View {
     let image: NSImage?
+    var cornerRadius: CGFloat = 14
+    var symbolSize: CGFloat = 30
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             .fill(.white.opacity(0.1))
             .overlay {
                 if let image {
@@ -52,11 +54,11 @@ struct ArtworkView: View {
                         .scaledToFill()
                 } else {
                     Image(systemName: "music.note")
-                        .font(.system(size: 30))
+                        .font(.system(size: symbolSize))
                         .foregroundStyle(.white.opacity(0.4))
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .accessibilityHidden(true)
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
@@ -8,7 +9,9 @@ final class IslandController {
     private let music: MusicModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
+    private var activityTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
+    private var trackSubscription: AnyCancellable?
 
     init?(music: MusicModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
@@ -23,7 +26,7 @@ final class IslandController {
         hosting.frame = hoverView.bounds
         hoverView.addSubview(hosting)
         panel.contentView = hoverView
-        panel.setFrame(metrics.collapsedFrame, display: true)
+        panel.setFrame(model.windowFrame, display: true)
         panel.orderFrontRegardless()
 
         screenObserver = NotificationCenter.default.addObserver(
@@ -33,29 +36,56 @@ final class IslandController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.screensChanged() }
         }
+        trackSubscription = music.$track.sink { [weak self] in self?.updateActivity(for: $0) }
     }
 
     func setExpanded(_ expanded: Bool) {
         guard expanded != model.isExpanded else { return }
-        shrinkTask?.cancel()
+        change { $0.isExpanded = expanded }
         if expanded {
-            panel.setFrame(model.metrics.expandedWindowFrame, display: true)
-            model.isExpanded = true
             music.refresh()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
+        }
+    }
+
+    private func change(_ update: (IslandModel) -> Void) {
+        let target = IslandModel(metrics: model.metrics)
+        target.isExpanded = model.isExpanded
+        target.showsActivity = model.showsActivity
+        update(target)
+        panel.setFrame(panel.frame.union(target.windowFrame), display: true)
+        update(model)
+        shrinkTask?.cancel()
+        shrinkTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let self else { return }
+            self.panel.setFrame(self.model.windowFrame, display: true)
+        }
+    }
+
+    private func updateActivity(for track: Track?) {
+        activityTask?.cancel()
+        activityTask = nil
+        if track?.isPlaying == true {
+            setActivity(true)
+        } else if track == nil {
+            setActivity(false)
         } else {
-            model.isExpanded = false
-            shrinkTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled, let self else { return }
-                self.panel.setFrame(self.model.metrics.collapsedFrame, display: true)
+            activityTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                self?.setActivity(false)
             }
         }
     }
 
+    private func setActivity(_ shows: Bool) {
+        guard shows != model.showsActivity else { return }
+        change { $0.showsActivity = shows }
+    }
+
     private var pointerIsOverIsland: Bool {
-        let frame = model.isExpanded ? model.metrics.expandedFrame : model.metrics.collapsedFrame
-        return frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
+        model.islandFrame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
     }
 
     private func trackPointer() {
@@ -76,6 +106,6 @@ final class IslandController {
         guard let metrics = IslandMetrics.current(), metrics != model.metrics else { return }
         shrinkTask?.cancel()
         model.metrics = metrics
-        panel.setFrame(model.isExpanded ? metrics.expandedWindowFrame : metrics.collapsedFrame, display: true)
+        panel.setFrame(model.windowFrame, display: true)
     }
 }

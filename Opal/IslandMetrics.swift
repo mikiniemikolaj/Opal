@@ -3,12 +3,13 @@ import AppKit
 struct IslandMetrics: Equatable {
     static let expandedSize = CGSize(width: 520, height: 172)
     static let shadowMargin: CGFloat = 24
+    static let activityWidth: CGFloat = 36
 
     let screenFrame: CGRect
     let notchSize: CGSize
 
-    var collapsedFrame: CGRect {
-        frame(for: collapsedSize)
+    func collapsedFrame(showsActivity: Bool) -> CGRect {
+        frame(for: collapsedSize(showsActivity: showsActivity))
     }
 
     var expandedFrame: CGRect {
@@ -20,8 +21,9 @@ struct IslandMetrics: Equatable {
                           height: Self.expandedSize.height + Self.shadowMargin))
     }
 
-    var collapsedSize: CGSize {
-        CGSize(width: notchSize.width + IslandShape.collapsedTopRadius * 2,
+    func collapsedSize(showsActivity: Bool) -> CGSize {
+        let activity = showsActivity ? Self.activityWidth * 2 : 0
+        return CGSize(width: notchSize.width + activity + IslandShape.collapsedTopRadius * 2,
                height: notchSize.height)
     }
 

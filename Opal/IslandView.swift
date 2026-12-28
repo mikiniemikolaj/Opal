@@ -6,7 +6,11 @@ struct IslandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
-        model.isExpanded ? IslandMetrics.expandedSize : model.metrics.collapsedSize
+        model.isExpanded ? IslandMetrics.expandedSize : model.metrics.collapsedSize(showsActivity: model.showsActivity)
+    }
+
+    private var animation: Animation? {
+        reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
     }
 
     private var shape: IslandShape {
@@ -25,14 +29,18 @@ struct IslandView: View {
                         .frame(width: IslandMetrics.expandedSize.width,
                                height: IslandMetrics.expandedSize.height)
                         .transition(.opacity)
+                } else if model.showsActivity {
+                    MusicActivityView(music: music, height: model.metrics.notchSize.height)
+                        .frame(width: size.width)
+                        .transition(.opacity)
                 }
             }
             .clipShape(shape)
             .frame(width: size.width, height: size.height)
             .shadow(color: .black.opacity(model.isExpanded ? 0.35 : 0), radius: 10, y: 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8),
-                       value: model.isExpanded)
+            .animation(animation, value: model.isExpanded)
+            .animation(animation, value: model.showsActivity)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
     }
