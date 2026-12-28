@@ -8,6 +8,7 @@ final class AppSettings: ObservableObject {
         static let tabOrder = "tabOrder"
         static let hiddenTabs = "hiddenTabs"
         static let music = "showsMusicActivity"
+        static let islandLyrics = "showsIslandLyrics"
         static let battery = "showsBatteryNotices"
         static let timer = "showsTimerNotices"
         static let headphones = "showsHeadphones"
@@ -25,6 +26,9 @@ final class AppSettings: ObservableObject {
     }
     @Published var showsMusicActivity: Bool {
         didSet { defaults.set(showsMusicActivity, forKey: Key.music) }
+    }
+    @Published var showsIslandLyrics: Bool {
+        didSet { defaults.set(showsIslandLyrics, forKey: Key.islandLyrics) }
     }
     @Published var showsBatteryNotices: Bool {
         didSet { defaults.set(showsBatteryNotices, forKey: Key.battery) }
@@ -48,6 +52,7 @@ final class AppSettings: ObservableObject {
         tabOrder = Self.completeOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(IslandTab.init)).subtracting([.home])
         showsMusicActivity = defaults.bool(forKey: Key.music)
+        showsIslandLyrics = defaults.bool(forKey: Key.islandLyrics)
         showsBatteryNotices = defaults.bool(forKey: Key.battery)
         showsTimerNotices = defaults.bool(forKey: Key.timer)
         showsHeadphones = defaults.bool(forKey: Key.headphones)

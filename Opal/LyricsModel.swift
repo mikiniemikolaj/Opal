@@ -5,6 +5,7 @@ import Foundation
 final class LyricsModel: ObservableObject {
     @Published private(set) var lyrics: Lyrics?
     @Published private(set) var hasColumn = false
+    @Published private(set) var isLoading = false
 
     private let service: LyricsService
     private var cache: [String: Lyrics?] = [:]
@@ -20,6 +21,7 @@ final class LyricsModel: ObservableObject {
         task?.cancel()
         currentID = track?.id
         lyrics = nil
+        isLoading = false
         guard let track else {
             hasColumn = false
             return
@@ -28,6 +30,7 @@ final class LyricsModel: ObservableObject {
             show(cached)
             return
         }
+        isLoading = true
         task = Task {
             do {
                 let loaded = try await service.lyrics(for: track)
@@ -38,6 +41,7 @@ final class LyricsModel: ObservableObject {
             } catch {
                 guard !Task.isCancelled else { return }
                 currentID = nil
+                isLoading = false
                 hasColumn = false
             }
         }
@@ -45,6 +49,7 @@ final class LyricsModel: ObservableObject {
 
     private func show(_ loaded: Lyrics?) {
         lyrics = loaded
+        isLoading = false
         hasColumn = loaded != nil
     }
 }

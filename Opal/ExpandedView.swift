@@ -42,6 +42,7 @@ struct ExpandedView: View {
     @ObservedObject var settings: AppSettings
     let headphones: HeadphonesModel
     let clipboard: ClipboardModel
+    let lyrics: LyricsModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabs
 
@@ -109,7 +110,7 @@ struct ExpandedView: View {
         switch model.tab {
         case .home:
             if let track = music.track {
-                MusicView(music: music, track: track)
+                MusicView(music: music, lyrics: lyrics, settings: settings, track: track)
             } else if let player = music.deniedPlayer {
                 AccessView(player: player)
             } else {

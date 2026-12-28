@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MusicView: View {
     @ObservedObject var music: MusicModel
+    @ObservedObject var lyrics: LyricsModel
+    @ObservedObject var settings: AppSettings
     let track: Track
 
     private var accent: Color {
@@ -14,33 +16,92 @@ struct MusicView: View {
                 .frame(width: 116, height: 116)
                 .shadow(color: accent.opacity(0.35), radius: 14)
             VStack(alignment: .leading, spacing: 0) {
-                Text(track.title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text(track.artist)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.75))
-                Spacer(minLength: 6)
-                ProgressRow(track: track, tint: accent) { music.send(.seek($0)) }
-                HStack(spacing: 22) {
-                    ControlButton(symbol: "backward.fill", label: "Poprzedni utwór", size: 15) {
-                        music.send(.previous)
-                    }
-                    ControlButton(symbol: track.isPlaying ? "pause.fill" : "play.fill",
-                                  label: track.isPlaying ? "Wstrzymaj" : "Odtwórz",
-                                  size: 21) {
-                        music.send(.playPause)
-                    }
-                    ControlButton(symbol: "forward.fill", label: "Następny utwór", size: 15) {
-                        music.send(.next)
-                    }
+                if settings.showsIslandLyrics {
+                    IslandLyrics(music: music, lyrics: lyrics, track: track)
+                        .transition(.blurReplace)
+                } else {
+                    details
+                        .transition(.blurReplace)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
+                controls
             }
-            .lineLimit(1)
         }
         .frame(height: 120)
+        .onChange(of: track.id, initial: true) { loadLyrics() }
+        .onChange(of: settings.showsIslandLyrics) { loadLyrics() }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(track.title)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+            Text(track.artist)
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.75))
+            Spacer(minLength: 6)
+            ProgressRow(track: track, tint: accent) { music.send(.seek($0)) }
+        }
+        .lineLimit(1)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 22) {
+            ControlButton(symbol: "backward.fill", label: "Poprzedni utwór", size: 15) {
+                music.send(.previous)
+            }
+            ControlButton(symbol: track.isPlaying ? "pause.fill" : "play.fill",
+                          label: track.isPlaying ? "Wstrzymaj" : "Odtwórz",
+                          size: 21) {
+                music.send(.playPause)
+            }
+            ControlButton(symbol: "forward.fill", label: "Następny utwór", size: 15) {
+                music.send(.next)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) {
+            ControlButton(symbol: settings.showsIslandLyrics ? "quote.bubble.fill" : "quote.bubble",
+                          label: settings.showsIslandLyrics ? "Ukryj tekst piosenki" : "Pokaż tekst piosenki",
+                          size: 14) {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { settings.showsIslandLyrics.toggle() }
+            }
+            .opacity(settings.showsIslandLyrics ? 1 : 0.7)
+        }
+        .padding(.top, 4)
+    }
+
+    private func loadLyrics() {
+        if settings.showsIslandLyrics { lyrics.load(for: track) }
+    }
+}
+
+private struct IslandLyrics: View {
+    @ObservedObject var music: MusicModel
+    @ObservedObject var lyrics: LyricsModel
+    let track: Track
+
+    var body: some View {
+        ZStack {
+            if let text = lyrics.lyrics {
+                LyricsView(lyrics: text, track: track, fontSize: 15) { music.send(.seek($0)) }
+                    .id(track.id)
+                    .transition(.opacity)
+            } else {
+                VStack(spacing: 2) {
+                    Text(track.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text(lyrics.isLoading ? "Szukam tekstu…" : "Nie znalazłem tekstu tej piosenki")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .lineLimit(1)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(.easeInOut(duration: 0.3), value: lyrics.lyrics)
     }
 }
 
