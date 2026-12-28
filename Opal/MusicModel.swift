@@ -11,6 +11,7 @@ final class MusicModel: ObservableObject {
 
     private let runScript: Script
     private let runningPlayers: () -> [MusicPlayer]
+    private let playerNotifications = SystemNotifications(names: MusicPlayer.allCases.map(\.changeNotification))
     private var subscriptions = Set<AnyCancellable>()
     private var isRefreshing = false
     private var needsRefresh = false
@@ -23,13 +24,10 @@ final class MusicModel: ObservableObject {
     }
 
     func start() {
-        for player in MusicPlayer.allCases {
-            DistributedNotificationCenter.default()
-                .publisher(for: player.changeNotification)
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] _ in self?.refresh() }
-                .store(in: &subscriptions)
-        }
+        playerNotifications.received
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refresh() }
+            .store(in: &subscriptions)
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.publisher(for: NSWorkspace.didTerminateApplicationNotification)
             .merge(with: workspace.publisher(for: NSWorkspace.didLaunchApplicationNotification))

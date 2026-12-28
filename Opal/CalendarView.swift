@@ -224,6 +224,13 @@ extension Color {
     static let calendarAccent = Color(red: 1, green: 0.27, blue: 0.23)
 }
 
+extension Date {
+    var polishDay: String {
+        let text = formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.polish))
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}
+
 extension Locale {
     static let polish = Locale(identifier: "pl_PL")
 }

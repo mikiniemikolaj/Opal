@@ -70,11 +70,6 @@ struct HomeView: View {
 private struct ClockView: View {
     let date: Date
 
-    private var dateText: String {
-        let text = date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.polish))
-        return text.prefix(1).uppercased() + text.dropFirst()
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(date.formatted(.dateTime.hour().minute().locale(.polish)))
@@ -82,7 +77,7 @@ private struct ClockView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .foregroundStyle(.white)
-            Text(dateText)
+            Text(date.polishDay)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white.opacity(0.6))
         }

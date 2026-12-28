@@ -4,8 +4,12 @@ import SwiftUI
 struct OpalApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
+
     var body: some Scene {
         MenuBarExtra("Opal", systemImage: "rectangle.topthird.inset.filled") {
+            Toggle("Muzyka na ekranie blokady", isOn: $showsLockScreenMusic)
+            Divider()
             Button("Zakończ Opal") {
                 NSApplication.shared.terminate(nil)
             }
@@ -17,14 +21,18 @@ struct OpalApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let music = MusicModel()
+    private let lyrics = LyricsModel()
     private let battery = BatteryModel()
     private let audio = AudioModel()
     private let calendar = CalendarModel()
     private let weather = WeatherModel()
     private var island: IslandController?
+    private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather)
+        lockScreen = LockScreenController(music: music, lyrics: lyrics)
+        lockScreen?.start()
         music.start()
         battery.start()
         audio.start()

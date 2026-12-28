@@ -72,6 +72,7 @@ struct ControlButton: View {
     let symbol: String
     let label: String
     let size: CGFloat
+    var frame: CGFloat = 34
     let action: () -> Void
     @State private var isHovered = false
 
@@ -81,7 +82,7 @@ struct ControlButton: View {
                 .font(.system(size: size))
                 .foregroundStyle(.white)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 34, height: 34)
+                .frame(width: frame, height: frame)
                 .background(.white.opacity(isHovered ? 0.15 : 0), in: Circle())
                 .contentShape(Circle())
         }
