@@ -5,6 +5,7 @@ enum IslandTab: CaseIterable {
     case calendar
     case weather
     case audio
+    case timer
 
     var symbol: String {
         switch self {
@@ -12,6 +13,7 @@ enum IslandTab: CaseIterable {
         case .calendar: "calendar"
         case .weather: "cloud.sun.fill"
         case .audio: "speaker.wave.2.fill"
+        case .timer: "timer"
         }
     }
 
@@ -21,6 +23,7 @@ enum IslandTab: CaseIterable {
         case .calendar: "Kalendarz"
         case .weather: "Pogoda"
         case .audio: "Dźwięk"
+        case .timer: "Minutnik"
         }
     }
 }
@@ -32,6 +35,7 @@ struct ExpandedView: View {
     let audio: AudioModel
     let calendar: CalendarModel
     let weather: WeatherModel
+    let timer: TimerModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tabs
 
@@ -85,6 +89,8 @@ struct ExpandedView: View {
             WeatherView(model: model, weather: weather)
         case .audio:
             AudioView(audio: audio)
+        case .timer:
+            TimerView(timer: timer)
         }
     }
 }

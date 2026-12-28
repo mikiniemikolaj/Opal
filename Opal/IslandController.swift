@@ -16,7 +16,7 @@ final class IslandController {
     private var noticeTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
@@ -25,7 +25,7 @@ final class IslandController {
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -53,7 +53,15 @@ final class IslandController {
             .sink { [weak self] _ in self?.model.isEditing = false }
             .store(in: &subscriptions)
         battery.notices
-            .sink { [weak self] in self?.show($0) }
+            .sink { [weak self] in self?.show(.battery($0), for: .seconds(3)) }
+            .store(in: &subscriptions)
+        timer.finished
+            .sink { [weak self] in self?.show(.timer($0), for: .seconds(6)) }
+            .store(in: &subscriptions)
+        timer.$session
+            .map { $0 != nil }
+            .removeDuplicates()
+            .sink { [weak self] shows in self?.change { $0.showsTimer = shows } }
             .store(in: &subscriptions)
     }
 
@@ -102,11 +110,11 @@ final class IslandController {
         change { $0.showsMusic = shows }
     }
 
-    private func show(_ notice: BatteryNotice) {
+    private func show(_ notice: IslandNotice, for duration: Duration) {
         change { $0.notice = notice }
         noticeTask?.cancel()
         noticeTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
             self?.change { $0.notice = nil }
         }

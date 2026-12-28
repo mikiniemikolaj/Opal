@@ -1,13 +1,20 @@
 import Combine
 import CoreGraphics
 
+enum IslandNotice: Equatable {
+    case battery(BatteryNotice)
+    case timer(TimerKind)
+}
+
 struct IslandState: Equatable {
     var isExpanded = false
     var showsMusic = false
-    var notice: BatteryNotice?
+    var showsTimer = false
+    var notice: IslandNotice?
 
     var sideWidth: CGFloat {
         if notice != nil { return IslandMetrics.noticeWidth }
+        if showsTimer { return IslandMetrics.timerWidth }
         return showsMusic ? IslandMetrics.activityWidth : 0
     }
 }

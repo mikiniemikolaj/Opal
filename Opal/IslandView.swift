@@ -7,6 +7,7 @@ struct IslandView: View {
     let audio: AudioModel
     let calendar: CalendarModel
     let weather: WeatherModel
+    let timer: TimerModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -27,10 +28,14 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather)
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer)
                         .transition(.blurReplace)
                 } else if let notice = model.state.notice {
-                    BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
+                    noticeView(notice)
+                        .frame(width: size.width)
+                        .transition(.opacity)
+                } else if model.state.showsTimer {
+                    TimerActivityView(timer: timer, music: music, showsMusic: model.state.showsMusic, height: model.metrics.notchSize.height)
                         .frame(width: size.width)
                         .transition(.opacity)
                 } else if model.state.showsMusic {
@@ -51,5 +56,14 @@ struct IslandView: View {
             .animation(animation, value: model.state)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
+    }
+
+    @ViewBuilder private func noticeView(_ notice: IslandNotice) -> some View {
+        switch notice {
+        case .battery(let notice):
+            BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
+        case .timer(let kind):
+            TimerNoticeView(kind: kind, height: model.metrics.notchSize.height)
+        }
     }
 }

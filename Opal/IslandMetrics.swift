@@ -4,6 +4,7 @@ struct IslandMetrics: Equatable {
     static let expandedSize = CGSize(width: 520, height: 190)
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
+    static let timerWidth: CGFloat = 54
     static let noticeWidth: CGFloat = 92
 
     let screenFrame: CGRect

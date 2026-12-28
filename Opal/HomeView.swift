@@ -86,7 +86,7 @@ private struct ClockView: View {
     }
 }
 
-private struct HomeCard: View {
+struct HomeCard: View {
     let symbol: String
     let tint: Color
     let title: String
