@@ -3,7 +3,8 @@ import SwiftUI
 struct IslandView: View {
     @ObservedObject var model: IslandModel
     @ObservedObject var music: MusicModel
-    @ObservedObject var battery: BatteryModel
+    let battery: BatteryModel
+    let audio: AudioModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -24,20 +25,7 @@ struct IslandView: View {
             .fill(.black)
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
-                    content
-                        .padding(.horizontal, 34)
-                        .padding(.top, model.metrics.notchSize.height)
-                        .frame(width: IslandMetrics.expandedSize.width,
-                               height: IslandMetrics.expandedSize.height)
-                        .overlay(alignment: .topTrailing) {
-                            if let state = battery.state {
-                                BatteryLabel(state: state)
-                                    .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.6))
-                                    .frame(height: model.metrics.notchSize.height)
-                                    .padding(.trailing, 34)
-                            }
-                        }
+                    ExpandedView(model: model, music: music, battery: battery, audio: audio)
                         .transition(.opacity)
                 } else if let notice = model.state.notice {
                     BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
@@ -56,16 +44,6 @@ struct IslandView: View {
             .animation(animation, value: model.state)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
-    }
-
-    @ViewBuilder private var content: some View {
-        if let track = music.track {
-            MusicView(music: music, track: track)
-        } else if let player = music.deniedPlayer {
-            AccessView(player: player)
-        } else {
-            ClockView()
-        }
     }
 }
 

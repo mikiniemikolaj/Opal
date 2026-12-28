@@ -105,33 +105,13 @@ struct ProgressRow: View {
     }
 
     private func bar(fraction: Double) -> some View {
-        GeometryReader { geometry in
-            Capsule()
-                .fill(.white.opacity(0.2))
-                .overlay(alignment: .leading) {
-                    Rectangle()
-                        .fill(.white)
-                        .frame(width: geometry.size.width * fraction)
-                }
-                .clipShape(Capsule())
-                .frame(height: 5)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { dragFraction = Self.fraction($0.location.x, in: geometry.size.width) }
-                        .onEnded {
-                            onSeek(Self.fraction($0.location.x, in: geometry.size.width) * track.duration)
-                            dragFraction = nil
-                        },
-                    including: track.duration > 0 ? .all : .none
-                )
+        DragBar(fraction: fraction) {
+            dragFraction = $0
+        } onEnd: {
+            onSeek($0 * track.duration)
+            dragFraction = nil
         }
-        .frame(height: 16)
-    }
-
-    private static func fraction(_ x: CGFloat, in width: CGFloat) -> Double {
-        width > 0 ? min(max(x / width, 0), 1) : 0
+        .disabled(track.duration <= 0)
     }
 
     private static func text(_ seconds: TimeInterval) -> String {

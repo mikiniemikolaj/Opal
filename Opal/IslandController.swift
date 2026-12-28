@@ -14,14 +14,14 @@ final class IslandController {
     private var noticeTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
