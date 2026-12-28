@@ -6,11 +6,11 @@ struct MusicActivityView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ArtworkView(image: music.artwork, cornerRadius: 6, symbolSize: 11)
+            ArtworkView(image: music.cover?.image, cornerRadius: 6, symbolSize: 11)
                 .frame(width: height - 10, height: height - 10)
                 .frame(width: IslandMetrics.activityWidth)
             Spacer(minLength: 0)
-            EqualizerView(isPlaying: music.track?.isPlaying ?? false)
+            EqualizerView(isPlaying: music.track?.isPlaying ?? false, tint: music.cover?.accent ?? .white)
                 .frame(width: 18, height: 14)
                 .frame(width: IslandMetrics.activityWidth)
         }
@@ -21,6 +21,7 @@ struct MusicActivityView: View {
 
 struct EqualizerView: NSViewRepresentable {
     let isPlaying: Bool
+    let tint: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> EqualizerNSView {
@@ -29,6 +30,7 @@ struct EqualizerView: NSViewRepresentable {
 
     func updateNSView(_ view: EqualizerNSView, context: Context) {
         view.isAnimating = isPlaying && !reduceMotion
+        view.tint = NSColor(tint)
     }
 }
 
@@ -46,6 +48,10 @@ final class EqualizerNSView: NSView {
         didSet {
             if isAnimating != oldValue { updateAnimations() }
         }
+    }
+
+    var tint = NSColor.white {
+        didSet { bars.forEach { $0.backgroundColor = tint.cgColor } }
     }
 
     override init(frame: NSRect) {

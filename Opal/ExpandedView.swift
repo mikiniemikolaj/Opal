@@ -32,15 +32,14 @@ struct ExpandedView: View {
     let audio: AudioModel
     let calendar: CalendarModel
     let weather: WeatherModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var tabs
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
                 ForEach(IslandTab.allCases, id: \.self) { tab in
-                    TabButton(tab: tab, isSelected: model.tab == tab) {
-                        model.isEditing = false
-                        model.tab = tab
-                    }
+                    TabButton(tab: tab, isSelected: model.tab == tab, namespace: tabs) { open(tab) }
                 }
                 Spacer()
                 if let state = battery.state {
@@ -52,9 +51,22 @@ struct ExpandedView: View {
             .frame(height: model.metrics.notchSize.height)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(model.tab)
+                .transition(.blurReplace)
         }
         .padding(.horizontal, 34)
         .frame(width: IslandMetrics.expandedSize.width, height: IslandMetrics.expandedSize.height)
+        .background {
+            CoverBackdrop(cover: music.cover)
+                .opacity(model.tab == .home && music.track != nil ? 1 : 0)
+        }
+    }
+
+    private func open(_ tab: IslandTab) {
+        model.isEditing = false
+        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85)) {
+            model.tab = tab
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -65,7 +77,7 @@ struct ExpandedView: View {
             } else if let player = music.deniedPlayer {
                 AccessView(player: player)
             } else {
-                ClockView()
+                HomeView(calendar: calendar, weather: weather, onOpen: open)
             }
         case .calendar:
             CalendarView(calendar: calendar)
@@ -80,6 +92,7 @@ struct ExpandedView: View {
 private struct TabButton: View {
     let tab: IslandTab
     let isSelected: Bool
+    let namespace: Namespace.ID
     let action: () -> Void
     @State private var isHovered = false
 
@@ -89,10 +102,19 @@ private struct TabButton: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white.opacity(isSelected ? 1 : 0.5))
                 .frame(width: 30, height: 22)
-                .background(.white.opacity(isSelected ? 0.18 : isHovered ? 0.1 : 0), in: Capsule())
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(.white.opacity(0.18))
+                            .matchedGeometryEffect(id: "selection", in: namespace)
+                    } else if isHovered {
+                        Capsule()
+                            .fill(.white.opacity(0.1))
+                    }
+                }
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .onHover { isHovered = $0 }
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

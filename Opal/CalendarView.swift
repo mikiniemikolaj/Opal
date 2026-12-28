@@ -74,7 +74,7 @@ private struct DayTile: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .accessibilityHint("Wraca do dzisiaj")
     }
 }
@@ -109,7 +109,7 @@ private struct WeekDayButton: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .onHover { isHovered = $0 }
         .accessibilityLabel(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.polish)))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -215,7 +215,7 @@ private struct CalendarPrompt: View {
                     .background(Color.calendarAccent, in: Capsule())
                     .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.press)
         }
     }
 }

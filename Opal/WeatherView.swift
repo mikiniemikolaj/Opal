@@ -51,7 +51,7 @@ private struct WeatherCard: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.press)
                 .onHover { isHovered = $0 }
                 .accessibilityHint("Zmienia miasto")
                 Text("\(weather.temperature)°")
@@ -116,7 +116,7 @@ private struct PlaceSearch: View {
                         if let first = weather.places.first { choose(first) }
                     }
                 Button("Anuluj", action: close)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.press)
                     .foregroundStyle(.white.opacity(0.6))
             }
             .font(.system(size: 13, weight: .medium))
@@ -175,7 +175,7 @@ private struct PlaceButton: View {
             .background(.white.opacity(isHovered ? 0.2 : 0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .onHover { isHovered = $0 }
     }
 }

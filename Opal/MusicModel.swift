@@ -6,7 +6,7 @@ final class MusicModel: ObservableObject {
     typealias Script = (String, [String]) async throws -> String
 
     @Published private(set) var track: Track?
-    @Published private(set) var artwork: NSImage?
+    @Published private(set) var cover: Cover?
     @Published private(set) var deniedPlayer: MusicPlayer?
 
     private let runScript: Script
@@ -107,28 +107,30 @@ final class MusicModel: ObservableObject {
         track = newTrack
         guard changed else { return }
         artworkTask?.cancel()
-        artwork = nil
-        guard let newTrack else { return }
+        guard let newTrack else {
+            cover = nil
+            return
+        }
         artworkTask = Task {
-            let image = await loadArtwork(for: newTrack)
+            let loaded = await loadCover(for: newTrack)
             guard !Task.isCancelled else { return }
-            artwork = image
+            cover = loaded
         }
     }
 
-    private func loadArtwork(for track: Track) async -> NSImage? {
+    private func loadCover(for track: Track) async -> Cover? {
         switch track.player {
         case .spotify:
             guard let url = track.artworkURL,
                   let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-            return NSImage(data: data)
+            return Cover(data: data)
         case .appleMusic:
             let file = FileManager.default.temporaryDirectory
                 .appendingPathComponent("opal-artwork-\(UUID().uuidString)")
             defer { try? FileManager.default.removeItem(at: file) }
             guard (try? await runScript(MusicPlayer.artworkScript, [file.path])) != nil,
                   let data = try? Data(contentsOf: file) else { return nil }
-            return NSImage(data: data)
+            return Cover(data: data)
         }
     }
 

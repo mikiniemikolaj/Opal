@@ -28,7 +28,7 @@ struct IslandView: View {
             .overlay(alignment: .top) {
                 if model.state.isExpanded {
                     ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather)
-                        .transition(.opacity)
+                        .transition(.blurReplace)
                 } else if let notice = model.state.notice {
                     BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
                         .frame(width: size.width)
@@ -40,28 +40,16 @@ struct IslandView: View {
                 }
             }
             .clipShape(shape)
+            .overlay {
+                shape
+                    .stroke(LinearGradient(colors: [.clear, .white.opacity(0.14)], startPoint: .center, endPoint: .bottom), lineWidth: 1)
+                    .opacity(model.state.isExpanded ? 1 : 0)
+            }
             .frame(width: size.width, height: size.height)
             .shadow(color: .black.opacity(model.state.isExpanded ? 0.35 : 0), radius: 10, y: 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(animation, value: model.state)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
-    }
-}
-
-struct ClockView: View {
-    var body: some View {
-        TimelineView(.everyMinute) { context in
-            VStack(spacing: 2) {
-                Text(context.date, format: .dateTime.hour().minute())
-                    .font(.system(size: 46, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-        }
-        .environment(\.locale, .polish)
     }
 }

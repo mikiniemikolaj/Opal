@@ -78,6 +78,10 @@ final class CalendarModel: ObservableObject {
         events.filter { $0.occurs(on: day, calendar: Self.calendar) }
     }
 
+    func nextEvent(after date: Date) -> CalendarEvent? {
+        events.filter { !$0.isAllDay && $0.end > date }.min { $0.start < $1.start }
+    }
+
     nonisolated private static func events(in interval: DateInterval, from store: EKEventStore) async -> [CalendarEvent] {
         let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: nil)
         return store.events(matching: predicate)

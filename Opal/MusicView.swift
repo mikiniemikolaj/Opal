@@ -4,19 +4,24 @@ struct MusicView: View {
     @ObservedObject var music: MusicModel
     let track: Track
 
+    private var accent: Color {
+        music.cover?.accent ?? .white
+    }
+
     var body: some View {
         HStack(spacing: 18) {
-            ArtworkView(image: music.artwork)
+            ArtworkView(image: music.cover?.image)
                 .frame(width: 116, height: 116)
+                .shadow(color: accent.opacity(0.35), radius: 14)
             VStack(alignment: .leading, spacing: 0) {
                 Text(track.title)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                 Text(track.artist)
                     .font(.system(size: 13))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.white.opacity(0.75))
                 Spacer(minLength: 6)
-                ProgressRow(track: track) { music.send(.seek($0)) }
+                ProgressRow(track: track, tint: accent) { music.send(.seek($0)) }
                 HStack(spacing: 22) {
                     ControlButton(symbol: "backward.fill", label: "Poprzedni utwór", size: 15) {
                         music.send(.previous)
@@ -75,11 +80,12 @@ struct ControlButton: View {
             Image(systemName: symbol)
                 .font(.system(size: size))
                 .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 34, height: 34)
                 .background(.white.opacity(isHovered ? 0.15 : 0), in: Circle())
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.press)
         .onHover { isHovered = $0 }
         .accessibilityLabel(label)
     }
@@ -87,6 +93,7 @@ struct ControlButton: View {
 
 struct ProgressRow: View {
     let track: Track
+    let tint: Color
     let onSeek: (TimeInterval) -> Void
     @State private var dragFraction: Double?
 
@@ -100,12 +107,12 @@ struct ProgressRow: View {
             }
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.white.opacity(0.6))
+            .foregroundStyle(.white.opacity(0.75))
         }
     }
 
     private func bar(fraction: Double) -> some View {
-        DragBar(fraction: fraction) {
+        DragBar(fraction: fraction, tint: tint) {
             dragFraction = $0
         } onEnd: {
             onSeek($0 * track.duration)

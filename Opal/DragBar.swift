@@ -3,6 +3,7 @@ import SwiftUI
 struct DragBar: View {
     let fraction: Double
     var height: CGFloat = 5
+    var tint = Color.white
     var onDrag: (Double) -> Void
     var onEnd: (Double) -> Void
     @Environment(\.isEnabled) private var isEnabled
@@ -13,7 +14,7 @@ struct DragBar: View {
                 .fill(.white.opacity(0.2))
                 .overlay(alignment: .leading) {
                     Rectangle()
-                        .fill(.white)
+                        .fill(tint)
                         .frame(width: geometry.size.width * min(max(fraction, 0), 1))
                 }
                 .clipShape(Capsule())
