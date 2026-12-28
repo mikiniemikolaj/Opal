@@ -5,10 +5,17 @@ struct OpalApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
+    @AppStorage(LockScreenStyle.key) private var lockScreenStyle = LockScreenStyle.classic
 
     var body: some Scene {
         MenuBarExtra("Opal", systemImage: "rectangle.topthird.inset.filled") {
             Toggle("Muzyka na ekranie blokady", isOn: $showsLockScreenMusic)
+            Picker("Styl ekranu blokady", selection: $lockScreenStyle) {
+                ForEach(LockScreenStyle.allCases) { style in
+                    Text(style.title).tag(style)
+                }
+            }
+            .disabled(!showsLockScreenMusic)
             Divider()
             Button("Zakończ Opal") {
                 NSApplication.shared.terminate(nil)

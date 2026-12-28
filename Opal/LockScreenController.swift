@@ -55,7 +55,7 @@ final class LockScreenController {
             return
         }
         if panels.isEmpty, track.isPlaying { show() }
-        if !panels.isEmpty { lyrics.load(for: track) }
+        if !panels.isEmpty, LockScreenStyle.current.showsLyrics { lyrics.load(for: track) }
     }
 
     private func screensChanged() {
@@ -66,6 +66,7 @@ final class LockScreenController {
 
     private func show() {
         guard let space else { return }
+        let style = LockScreenStyle.current
         for screen in NSScreen.screens {
             let backdrop = LockScreenBackdropView()
             backdrop.cover = music.cover
@@ -77,7 +78,7 @@ final class LockScreenController {
             let backdropPanel = LockScreenPanel(frame: screen.frame, content: backdrop)
             backdropPanel.ignoresMouseEvents = true
 
-            let player = LockScreenHostingView(rootView: LockScreenPlayerView(music: music, lyrics: lyrics))
+            let player = LockScreenHostingView(rootView: LockScreenPlayerView(music: music, lyrics: lyrics, style: style))
             player.sizingOptions = []
             let playerPanel = LockScreenPanel(frame: Self.playerFrame(in: screen.frame), content: player)
 

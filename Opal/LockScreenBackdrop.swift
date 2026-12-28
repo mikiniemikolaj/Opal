@@ -7,6 +7,7 @@ final class LockScreenBackdropView: NSView {
     private let drift = CALayer()
     private let shade = CALayer()
     private let passwordOpening = CAGradientLayer()
+    private var coverTask: Task<Void, Never>?
 
     var cover: Cover? {
         didSet {
@@ -75,24 +76,35 @@ final class LockScreenBackdropView: NSView {
     }
 
     private func showCover() {
-        let image = cover.flatMap { Self.blurred($0.backdrop) }
+        let source = cover?.backdrop.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        coverTask?.cancel()
+        coverTask = Task { [weak self] in
+            let image = await Task.detached(priority: .userInitiated) { source.flatMap(Self.blurred) }.value
+            guard !Task.isCancelled else { return }
+            self?.fade(to: image)
+        }
+    }
+
+    private func fade(to image: CGImage?) {
         for item in [base, drift] {
             let transition = CATransition()
             transition.type = .fade
-            transition.duration = 1
+            transition.duration = item.contents == nil ? 0.4 : 1.6
+            transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             item.add(transition, forKey: "cover")
             item.contents = image
         }
     }
 
-    static func blurred(_ image: NSImage) -> CGImage? {
-        guard let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+    nonisolated private static let renderer = CIContext()
+
+    nonisolated private static func blurred(_ source: CGImage) -> CGImage? {
         let scaled = CIImage(cgImage: source).transformed(by: CGAffineTransform(scaleX: 8, y: 8))
         let result = scaled
             .clampedToExtent()
             .applyingGaussianBlur(sigma: 26)
             .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1.5, kCIInputBrightnessKey: -0.06])
             .cropped(to: scaled.extent)
-        return CIContext().createCGImage(result, from: scaled.extent)
+        return renderer.createCGImage(result, from: scaled.extent)
     }
 }

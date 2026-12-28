@@ -4,6 +4,7 @@ import Foundation
 @MainActor
 final class LyricsModel: ObservableObject {
     @Published private(set) var lyrics: Lyrics?
+    @Published private(set) var hasColumn = false
 
     private let service: LyricsService
     private var cache: [String: Lyrics?] = [:]
@@ -19,9 +20,12 @@ final class LyricsModel: ObservableObject {
         task?.cancel()
         currentID = track?.id
         lyrics = nil
-        guard let track else { return }
+        guard let track else {
+            hasColumn = false
+            return
+        }
         if let cached = cache[track.id] {
-            lyrics = cached
+            show(cached)
             return
         }
         task = Task {
@@ -30,10 +34,17 @@ final class LyricsModel: ObservableObject {
                 if cache.count >= 50 { cache.removeAll() }
                 cache[track.id] = .some(loaded)
                 guard !Task.isCancelled else { return }
-                lyrics = loaded
+                show(loaded)
             } catch {
-                if !Task.isCancelled { currentID = nil }
+                guard !Task.isCancelled else { return }
+                currentID = nil
+                hasColumn = false
             }
         }
+    }
+
+    private func show(_ loaded: Lyrics?) {
+        lyrics = loaded
+        hasColumn = loaded != nil
     }
 }
