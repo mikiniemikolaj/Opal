@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct OpalApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
     var body: some Scene {
         MenuBarExtra("Opal", systemImage: "rectangle.topthird.inset.filled") {
             Button("Zakończ Opal") {
@@ -9,5 +11,14 @@ struct OpalApp: App {
             }
             .keyboardShortcut("q")
         }
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var island: IslandController?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        island = IslandController()
     }
 }
