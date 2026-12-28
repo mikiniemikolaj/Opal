@@ -34,16 +34,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let calendar = CalendarModel()
     private let weather = WeatherModel()
     private let timer = TimerModel()
+    private let meetings = MeetingModel()
     private var island: IslandController?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()
         battery.start()
         audio.start()
+        meetings.start(with: calendar)
         calendar.start()
     }
 }

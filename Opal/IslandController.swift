@@ -9,23 +9,26 @@ final class IslandController {
     private let music: MusicModel
     private let calendar: CalendarModel
     private let weather: WeatherModel
+    private let meetings: MeetingModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
     private var noticeTask: Task<Void, Never>?
+    private var reminderTask: Task<Void, Never>?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
         self.weather = weather
+        self.meetings = meetings
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -54,6 +57,12 @@ final class IslandController {
             .store(in: &subscriptions)
         battery.notices
             .sink { [weak self] in self?.show(.battery($0), for: .seconds(3)) }
+            .store(in: &subscriptions)
+        meetings.reminders
+            .sink { [weak self] in self?.remind(of: $0) }
+            .store(in: &subscriptions)
+        model.reminderClosed
+            .sink { [weak self] in self?.closeReminder() }
             .store(in: &subscriptions)
         timer.finished
             .sink { [weak self] in self?.show(.timer($0), for: .seconds(6)) }
@@ -120,6 +129,24 @@ final class IslandController {
         }
     }
 
+    private func remind(of event: CalendarEvent) {
+        change { $0.reminder = event }
+        reminderTask?.cancel()
+        reminderTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(20))
+            while let self, !Task.isCancelled, !self.model.state.isExpanded, self.pointerIsOverIsland {
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            guard !Task.isCancelled else { return }
+            self?.closeReminder()
+        }
+    }
+
+    private func closeReminder() {
+        reminderTask?.cancel()
+        change { $0.reminder = nil }
+    }
+
     private func setTyping(_ isTyping: Bool) {
         guard panel.acceptsTyping != isTyping else { return }
         panel.acceptsTyping = isTyping
@@ -132,7 +159,7 @@ final class IslandController {
     }
 
     private var shouldStayExpanded: Bool {
-        model.isEditing || pointerIsOverIsland
+        model.isEditing || (pointerIsOverIsland && (model.state.isExpanded || model.state.reminder == nil))
     }
 
     private var pointerIsOverIsland: Bool {

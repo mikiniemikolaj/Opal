@@ -154,6 +154,7 @@ private struct EventList: View {
 private struct EventRow: View {
     let event: CalendarEvent
     let status: EventStatus
+    @Environment(\.openURL) private var openURL
 
     private var detail: String {
         if event.isAllDay { return "cały dzień" }
@@ -184,6 +185,19 @@ private struct EventRow: View {
                 .monospacedDigit()
                 .foregroundStyle(.white.opacity(isHighlighted ? 1 : 0.55))
                 .layoutPriority(1)
+            if isHighlighted, let meeting = event.meeting {
+                Button { openURL(meeting.url) } label: {
+                    Text("Dołącz")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 9)
+                        .frame(height: 20)
+                        .background(Color.joinAccent, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.press)
+                .fixedSize()
+            }
         }
         .font(.system(size: 12, weight: .medium))
         .lineLimit(1)
@@ -192,7 +206,7 @@ private struct EventRow: View {
         .background(event.color.opacity(isHighlighted ? 0.38 : 0.18),
                     in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .opacity(status == .past ? 0.45 : 1)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: event.meeting == nil ? .combine : .contain)
     }
 }
 

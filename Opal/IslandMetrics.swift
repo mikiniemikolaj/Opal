@@ -5,6 +5,8 @@ struct IslandMetrics: Equatable {
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
     static let timerWidth: CGFloat = 54
+    static let reminderWidth: CGFloat = 430
+    static let reminderHeight: CGFloat = 64
     static let noticeWidth: CGFloat = 92
 
     let screenFrame: CGRect
@@ -15,13 +17,16 @@ struct IslandMetrics: Equatable {
     }
 
     func windowFrame(for state: IslandState) -> CGRect {
-        guard state.isExpanded else { return islandFrame(for: state) }
-        return frame(for: CGSize(width: Self.expandedSize.width + Self.shadowMargin * 2,
-                                 height: Self.expandedSize.height + Self.shadowMargin))
+        let size = islandSize(for: state)
+        guard state.isOpen else { return frame(for: size) }
+        return frame(for: CGSize(width: size.width + Self.shadowMargin * 2, height: size.height + Self.shadowMargin))
     }
 
     func islandSize(for state: IslandState) -> CGSize {
         guard !state.isExpanded else { return Self.expandedSize }
+        guard state.reminder == nil else {
+            return CGSize(width: Self.reminderWidth, height: notchSize.height + Self.reminderHeight)
+        }
         return CGSize(width: notchSize.width + (state.sideWidth + IslandShape.collapsedTopRadius) * 2,
                       height: notchSize.height)
     }

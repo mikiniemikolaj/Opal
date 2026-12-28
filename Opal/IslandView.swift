@@ -8,6 +8,7 @@ struct IslandView: View {
     let calendar: CalendarModel
     let weather: WeatherModel
     let timer: TimerModel
+    let meetings: MeetingModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -19,8 +20,8 @@ struct IslandView: View {
     }
 
     private var shape: IslandShape {
-        IslandShape(topRadius: model.state.isExpanded ? 14 : IslandShape.collapsedTopRadius,
-                    bottomRadius: model.state.isExpanded ? 28 : 10)
+        IslandShape(topRadius: model.state.isOpen ? 14 : IslandShape.collapsedTopRadius,
+                    bottomRadius: model.state.isOpen ? 28 : 10)
     }
 
     var body: some View {
@@ -30,6 +31,16 @@ struct IslandView: View {
                 if model.state.isExpanded {
                     ExpandedView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer)
                         .transition(.blurReplace)
+                } else if let event = model.state.reminder {
+                    MeetingReminderView(event: event, notchHeight: model.metrics.notchSize.height) {
+                        meetings.join(event)
+                        model.reminderClosed.send()
+                    } onDismiss: {
+                        meetings.silence(event)
+                        model.reminderClosed.send()
+                    }
+                    .id(event.id)
+                    .transition(.blurReplace)
                 } else if let notice = model.state.notice {
                     noticeView(notice)
                         .frame(width: size.width)
@@ -48,10 +59,10 @@ struct IslandView: View {
             .overlay {
                 shape
                     .stroke(LinearGradient(colors: [.clear, .white.opacity(0.14)], startPoint: .center, endPoint: .bottom), lineWidth: 1)
-                    .opacity(model.state.isExpanded ? 1 : 0)
+                    .opacity(model.state.isOpen ? 1 : 0)
             }
             .frame(width: size.width, height: size.height)
-            .shadow(color: .black.opacity(model.state.isExpanded ? 0.35 : 0), radius: 10, y: 4)
+            .shadow(color: .black.opacity(model.state.isOpen ? 0.35 : 0), radius: 10, y: 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(animation, value: model.state)
             .ignoresSafeArea()

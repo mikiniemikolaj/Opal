@@ -8,6 +8,7 @@ struct CalendarEvent: Identifiable, Equatable {
     let end: Date
     let isAllDay: Bool
     let color: Color
+    var meeting: MeetingLink?
 
     func occurs(on day: Date, calendar: Calendar) -> Bool {
         let dayStart = calendar.startOfDay(for: day)
@@ -38,6 +39,7 @@ extension CalendarEvent {
         end = event.endDate
         isAllDay = event.isAllDay
         color = event.calendar.map { Color(nsColor: $0.color) } ?? .gray
+        meeting = MeetingLink.find(in: [event.url?.absoluteString, event.location, event.notes])
     }
 }
 

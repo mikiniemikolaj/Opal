@@ -11,6 +11,11 @@ struct IslandState: Equatable {
     var showsMusic = false
     var showsTimer = false
     var notice: IslandNotice?
+    var reminder: CalendarEvent?
+
+    var isOpen: Bool {
+        isExpanded || reminder != nil
+    }
 
     var sideWidth: CGFloat {
         if notice != nil { return IslandMetrics.noticeWidth }
@@ -25,6 +30,7 @@ final class IslandModel: ObservableObject {
     @Published var tab = IslandTab.home
     @Published var isEditing = false
     @Published var metrics: IslandMetrics
+    let reminderClosed = PassthroughSubject<Void, Never>()
 
     init(metrics: IslandMetrics) {
         self.metrics = metrics
