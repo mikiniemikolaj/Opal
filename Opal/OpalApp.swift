@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        quitOtherCopies()
         island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
@@ -56,5 +57,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         headphones.start(with: audio)
         meetings.start(with: calendar)
         calendar.start()
+    }
+
+    private func quitOtherCopies() {
+        guard let identifier = Bundle.main.bundleIdentifier else { return }
+        NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .filter { $0 != .current }
+            .forEach { $0.terminate() }
     }
 }

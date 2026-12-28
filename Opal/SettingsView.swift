@@ -1,13 +1,26 @@
+import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clipboard: ClipboardModel
+    @StateObject private var loginItem = LoginItem()
     @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
     @AppStorage(LockScreenStyle.key) private var lockScreenStyle = LockScreenStyle.classic
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Uruchamiaj przy logowaniu", isOn: Binding { loginItem.isOn } set: { loginItem.setOn($0) })
+                    .disabled(!loginItem.isInstalled && !loginItem.isOn)
+                if loginItem.status == .requiresApproval {
+                    Button("Zezwól w Ustawieniach systemowych") { SMAppService.openSystemSettingsLoginItems() }
+                }
+            } footer: {
+                if !loginItem.isInstalled {
+                    Text("Działa po otwarciu Opala z folderu Aplikacje.")
+                }
+            }
             Section("Motyw wyspy") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                     ForEach(IslandTheme.allCases) { theme in
@@ -45,6 +58,9 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 480, height: 640)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            loginItem.refresh()
+        }
     }
 }
 
