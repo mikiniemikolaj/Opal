@@ -40,6 +40,7 @@ struct SettingsView: View {
                 Toggle("Podłączenie słuchawek", isOn: $settings.showsHeadphones)
                 Toggle("Koniec minutnika i Pomodoro", isOn: $settings.showsTimerNotices)
                 Toggle("Przypomnienia o spotkaniach", isOn: $settings.showsMeetingReminders)
+                Toggle("Chowaj wyspę na pełnym ekranie", isOn: $settings.hidesInFullScreen)
             }
             Section {
                 Toggle("Historia schowka", isOn: Binding { clipboard.isEnabled } set: { $0 ? clipboard.enable() : clipboard.disable() })

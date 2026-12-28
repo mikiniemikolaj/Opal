@@ -18,9 +18,10 @@ final class IslandController {
     private var screenObserver: NSObjectProtocol?
     private var noticeTask: Task<Void, Never>?
     private var bannerTask: Task<Void, Never>?
+    private var isHidden = false
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel, fullScreen: FullScreenMonitor) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
@@ -72,6 +73,10 @@ final class IslandController {
             .filter { _ in settings.showsHeadphones }
             .sink { [weak self] in self?.present(.headphones($0), for: .seconds(5)) }
             .store(in: &subscriptions)
+        fullScreen.$isFullScreen
+            .combineLatest(settings.$hidesInFullScreen)
+            .sink { [weak self] isFullScreen, hides in self?.setHidden(isFullScreen && hides) }
+            .store(in: &subscriptions)
         model.bannerClosed
             .sink { [weak self] in self?.closeBanner() }
             .store(in: &subscriptions)
@@ -87,7 +92,7 @@ final class IslandController {
     }
 
     func setExpanded(_ expanded: Bool) {
-        guard expanded != model.state.isExpanded else { return }
+        guard expanded != model.state.isExpanded, !(expanded && isHidden) else { return }
         change { $0.isExpanded = expanded }
         if expanded {
             music.refresh()
@@ -95,6 +100,18 @@ final class IslandController {
             weather.refreshIfNeeded()
             headphones.refresh()
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
+        }
+    }
+
+    private func setHidden(_ hidden: Bool) {
+        guard hidden != isHidden else { return }
+        isHidden = hidden
+        if hidden {
+            model.isEditing = false
+            setExpanded(false)
+            panel.orderOut(nil)
+        } else {
+            panel.orderFrontRegardless()
         }
     }
 
@@ -168,7 +185,7 @@ final class IslandController {
             panel.makeKey()
         } else if panel.isKeyWindow {
             panel.orderOut(nil)
-            panel.orderFrontRegardless()
+            if !isHidden { panel.orderFrontRegardless() }
         }
     }
 

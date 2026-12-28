@@ -9,6 +9,7 @@ final class AppSettings: ObservableObject {
         static let hiddenTabs = "hiddenTabs"
         static let music = "showsMusicActivity"
         static let islandLyrics = "showsIslandLyrics"
+        static let fullScreen = "hidesInFullScreen"
         static let battery = "showsBatteryNotices"
         static let timer = "showsTimerNotices"
         static let headphones = "showsHeadphones"
@@ -30,6 +31,9 @@ final class AppSettings: ObservableObject {
     @Published var showsIslandLyrics: Bool {
         didSet { defaults.set(showsIslandLyrics, forKey: Key.islandLyrics) }
     }
+    @Published var hidesInFullScreen: Bool {
+        didSet { defaults.set(hidesInFullScreen, forKey: Key.fullScreen) }
+    }
     @Published var showsBatteryNotices: Bool {
         didSet { defaults.set(showsBatteryNotices, forKey: Key.battery) }
     }
@@ -47,12 +51,13 @@ final class AppSettings: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true])
+        defaults.register(defaults: [Key.fullScreen: true, Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true])
         theme = defaults.string(forKey: Key.theme).flatMap(IslandTheme.init) ?? .black
         tabOrder = Self.completeOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(IslandTab.init)).subtracting([.home])
         showsMusicActivity = defaults.bool(forKey: Key.music)
         showsIslandLyrics = defaults.bool(forKey: Key.islandLyrics)
+        hidesInFullScreen = defaults.bool(forKey: Key.fullScreen)
         showsBatteryNotices = defaults.bool(forKey: Key.battery)
         showsTimerNotices = defaults.bool(forKey: Key.timer)
         showsHeadphones = defaults.bool(forKey: Key.headphones)

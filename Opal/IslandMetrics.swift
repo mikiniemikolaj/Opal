@@ -53,11 +53,13 @@ struct IslandMetrics: Equatable {
 
 extension IslandMetrics {
     @MainActor
+    static var islandScreen: NSScreen? {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.screens.first
+    }
+
+    @MainActor
     static func current() -> IslandMetrics? {
-        let screens = NSScreen.screens
-        guard let screen = screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? screens.first else {
-            return nil
-        }
+        guard let screen = islandScreen else { return nil }
         return IslandMetrics(screenFrame: screen.frame, notchSize: notchSize(of: screen))
     }
 

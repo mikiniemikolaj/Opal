@@ -42,16 +42,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings()
     private let headphones = HeadphonesModel()
     private let clipboard = ClipboardModel()
+    private let fullScreen = FullScreenMonitor()
     private(set) lazy var settingsWindow = SettingsWindow(settings: settings, clipboard: clipboard)
     private var island: IslandController?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         quitOtherCopies()
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()
+        fullScreen.start()
         battery.start()
         clipboard.start()
         headphones.start(with: audio)
