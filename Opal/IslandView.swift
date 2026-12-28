@@ -3,10 +3,11 @@ import SwiftUI
 struct IslandView: View {
     @ObservedObject var model: IslandModel
     @ObservedObject var music: MusicModel
+    @ObservedObject var battery: BatteryModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
-        model.isExpanded ? IslandMetrics.expandedSize : model.metrics.collapsedSize(showsActivity: model.showsActivity)
+        model.metrics.islandSize(for: model.state)
     }
 
     private var animation: Animation? {
@@ -14,22 +15,35 @@ struct IslandView: View {
     }
 
     private var shape: IslandShape {
-        IslandShape(topRadius: model.isExpanded ? 14 : IslandShape.collapsedTopRadius,
-                    bottomRadius: model.isExpanded ? 28 : 10)
+        IslandShape(topRadius: model.state.isExpanded ? 14 : IslandShape.collapsedTopRadius,
+                    bottomRadius: model.state.isExpanded ? 28 : 10)
     }
 
     var body: some View {
         shape
             .fill(.black)
             .overlay(alignment: .top) {
-                if model.isExpanded {
+                if model.state.isExpanded {
                     content
                         .padding(.horizontal, 34)
                         .padding(.top, model.metrics.notchSize.height)
                         .frame(width: IslandMetrics.expandedSize.width,
                                height: IslandMetrics.expandedSize.height)
+                        .overlay(alignment: .topTrailing) {
+                            if let state = battery.state {
+                                BatteryLabel(state: state)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.6))
+                                    .frame(height: model.metrics.notchSize.height)
+                                    .padding(.trailing, 34)
+                            }
+                        }
                         .transition(.opacity)
-                } else if model.showsActivity {
+                } else if let notice = model.state.notice {
+                    BatteryNoticeView(notice: notice, height: model.metrics.notchSize.height)
+                        .frame(width: size.width)
+                        .transition(.opacity)
+                } else if model.state.showsMusic {
                     MusicActivityView(music: music, height: model.metrics.notchSize.height)
                         .frame(width: size.width)
                         .transition(.opacity)
@@ -37,10 +51,9 @@ struct IslandView: View {
             }
             .clipShape(shape)
             .frame(width: size.width, height: size.height)
-            .shadow(color: .black.opacity(model.isExpanded ? 0.35 : 0), radius: 10, y: 4)
+            .shadow(color: .black.opacity(model.state.isExpanded ? 0.35 : 0), radius: 10, y: 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .animation(animation, value: model.isExpanded)
-            .animation(animation, value: model.showsActivity)
+            .animation(animation, value: model.state)
             .ignoresSafeArea()
             .environment(\.colorScheme, .dark)
     }

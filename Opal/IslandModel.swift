@@ -1,21 +1,23 @@
 import Combine
 import CoreGraphics
 
+struct IslandState: Equatable {
+    var isExpanded = false
+    var showsMusic = false
+    var notice: BatteryNotice?
+
+    var sideWidth: CGFloat {
+        if notice != nil { return IslandMetrics.noticeWidth }
+        return showsMusic ? IslandMetrics.activityWidth : 0
+    }
+}
+
 @MainActor
 final class IslandModel: ObservableObject {
-    @Published var isExpanded = false
-    @Published var showsActivity = false
+    @Published var state = IslandState()
     @Published var metrics: IslandMetrics
 
     init(metrics: IslandMetrics) {
         self.metrics = metrics
-    }
-
-    var islandFrame: CGRect {
-        isExpanded ? metrics.expandedFrame : metrics.collapsedFrame(showsActivity: showsActivity)
-    }
-
-    var windowFrame: CGRect {
-        isExpanded ? metrics.expandedWindowFrame : islandFrame
     }
 }

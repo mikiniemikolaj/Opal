@@ -4,27 +4,25 @@ struct IslandMetrics: Equatable {
     static let expandedSize = CGSize(width: 520, height: 172)
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
+    static let noticeWidth: CGFloat = 92
 
     let screenFrame: CGRect
     let notchSize: CGSize
 
-    func collapsedFrame(showsActivity: Bool) -> CGRect {
-        frame(for: collapsedSize(showsActivity: showsActivity))
+    func islandFrame(for state: IslandState) -> CGRect {
+        frame(for: islandSize(for: state))
     }
 
-    var expandedFrame: CGRect {
-        frame(for: Self.expandedSize)
+    func windowFrame(for state: IslandState) -> CGRect {
+        guard state.isExpanded else { return islandFrame(for: state) }
+        return frame(for: CGSize(width: Self.expandedSize.width + Self.shadowMargin * 2,
+                                 height: Self.expandedSize.height + Self.shadowMargin))
     }
 
-    var expandedWindowFrame: CGRect {
-        frame(for: CGSize(width: Self.expandedSize.width + Self.shadowMargin * 2,
-                          height: Self.expandedSize.height + Self.shadowMargin))
-    }
-
-    func collapsedSize(showsActivity: Bool) -> CGSize {
-        let activity = showsActivity ? Self.activityWidth * 2 : 0
-        return CGSize(width: notchSize.width + activity + IslandShape.collapsedTopRadius * 2,
-               height: notchSize.height)
+    func islandSize(for state: IslandState) -> CGSize {
+        guard !state.isExpanded else { return Self.expandedSize }
+        return CGSize(width: notchSize.width + (state.sideWidth + IslandShape.collapsedTopRadius) * 2,
+                      height: notchSize.height)
     }
 
     private func frame(for size: CGSize) -> CGRect {

@@ -11,22 +11,23 @@ final class IslandController {
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
     private var screenObserver: NSObjectProtocol?
-    private var trackSubscription: AnyCancellable?
+    private var noticeTask: Task<Void, Never>?
+    private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel) {
+    init?(music: MusicModel, battery: BatteryModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
         hoverView.addSubview(hosting)
         panel.contentView = hoverView
-        panel.setFrame(model.windowFrame, display: true)
+        panel.setFrame(metrics.windowFrame(for: model.state), display: true)
         panel.orderFrontRegardless()
 
         screenObserver = NotificationCenter.default.addObserver(
@@ -36,11 +37,16 @@ final class IslandController {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.screensChanged() }
         }
-        trackSubscription = music.$track.sink { [weak self] in self?.updateActivity(for: $0) }
+        music.$track
+            .sink { [weak self] in self?.updateActivity(for: $0) }
+            .store(in: &subscriptions)
+        battery.notices
+            .sink { [weak self] in self?.show($0) }
+            .store(in: &subscriptions)
     }
 
     func setExpanded(_ expanded: Bool) {
-        guard expanded != model.isExpanded else { return }
+        guard expanded != model.state.isExpanded else { return }
         change { $0.isExpanded = expanded }
         if expanded {
             music.refresh()
@@ -48,18 +54,17 @@ final class IslandController {
         }
     }
 
-    private func change(_ update: (IslandModel) -> Void) {
-        let target = IslandModel(metrics: model.metrics)
-        target.isExpanded = model.isExpanded
-        target.showsActivity = model.showsActivity
-        update(target)
-        panel.setFrame(panel.frame.union(target.windowFrame), display: true)
-        update(model)
+    private func change(_ update: (inout IslandState) -> Void) {
+        var state = model.state
+        update(&state)
+        guard state != model.state else { return }
+        panel.setFrame(panel.frame.union(model.metrics.windowFrame(for: state)), display: true)
+        model.state = state
         shrinkTask?.cancel()
         shrinkTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, let self else { return }
-            self.panel.setFrame(self.model.windowFrame, display: true)
+            self.panel.setFrame(self.model.metrics.windowFrame(for: self.model.state), display: true)
         }
     }
 
@@ -80,18 +85,27 @@ final class IslandController {
     }
 
     private func setActivity(_ shows: Bool) {
-        guard shows != model.showsActivity else { return }
-        change { $0.showsActivity = shows }
+        change { $0.showsMusic = shows }
+    }
+
+    private func show(_ notice: BatteryNotice) {
+        change { $0.notice = notice }
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            self?.change { $0.notice = nil }
+        }
     }
 
     private var pointerIsOverIsland: Bool {
-        model.islandFrame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
+        model.metrics.islandFrame(for: model.state).insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation)
     }
 
     private func trackPointer() {
         guard hoverTask == nil else { return }
         hoverTask = Task { [weak self] in
-            while let self, self.model.isExpanded || self.panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation) {
+            while let self, self.model.state.isExpanded || self.panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation) {
                 let target = self.pointerIsOverIsland
                 try? await Task.sleep(for: .milliseconds(target ? 80 : 250))
                 if self.pointerIsOverIsland == target {
@@ -106,6 +120,6 @@ final class IslandController {
         guard let metrics = IslandMetrics.current(), metrics != model.metrics else { return }
         shrinkTask?.cancel()
         model.metrics = metrics
-        panel.setFrame(model.windowFrame, display: true)
+        panel.setFrame(metrics.windowFrame(for: model.state), display: true)
     }
 }
