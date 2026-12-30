@@ -202,7 +202,7 @@ final class IslandController {
         hoverTask = Task { [weak self] in
             while let self, self.model.state.isExpanded || self.panel.frame.insetBy(dx: -1, dy: -1).contains(NSEvent.mouseLocation) {
                 let target = self.shouldStayExpanded
-                try? await Task.sleep(for: .milliseconds(target ? 80 : 250))
+                try? await Task.sleep(for: .milliseconds(target ? (self.model.state.isExpanded ? 150 : 50) : 180))
                 if self.shouldStayExpanded == target {
                     self.setExpanded(target)
                 }

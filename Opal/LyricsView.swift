@@ -36,9 +36,14 @@ private struct LyricsScroll: View {
         GeometryReader { geometry in
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: fontSize * 0.55) {
+                    LazyVStack(alignment: .leading, spacing: fontSize * 0.55) {
                         ForEach(lines) { line in
-                            row(line)
+                            LyricRow(line: line,
+                                     distance: distance(of: line),
+                                     fontSize: fontSize,
+                                     reduceMotion: reduceMotion,
+                                     onSeek: onSeek)
+                                .equatable()
                                 .id(line.id)
                         }
                     }
@@ -49,7 +54,7 @@ private struct LyricsScroll: View {
                 .scrollIndicators(.never)
                 .onAppear { proxy.scrollTo(current ?? 0, anchor: anchor) }
                 .onChange(of: current) {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.9)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) {
                         proxy.scrollTo(current ?? 0, anchor: anchor)
                     }
                 }
@@ -64,25 +69,43 @@ private struct LyricsScroll: View {
         }
     }
 
+    private func distance(of line: LyricLine) -> Int {
+        guard let current else { return min(line.id + 1, 2) }
+        return min(abs(line.id - current), 2)
+    }
+
     private var anchor: UnitPoint {
         UnitPoint(x: 0, y: 0.4)
     }
+}
 
-    private func row(_ line: LyricLine) -> some View {
-        let isCurrent = line.id == current
-        let distance = abs(line.id - (current ?? 0))
-        return Button { onSeek(line.time) } label: {
+private struct LyricRow: View, Equatable {
+    let line: LyricLine
+    let distance: Int
+    let fontSize: CGFloat
+    let reduceMotion: Bool
+    let onSeek: (TimeInterval) -> Void
+
+    nonisolated static func == (first: LyricRow, second: LyricRow) -> Bool {
+        first.line == second.line
+            && first.distance == second.distance
+            && first.fontSize == second.fontSize
+            && first.reduceMotion == second.reduceMotion
+    }
+
+    var body: some View {
+        Button { onSeek(line.time) } label: {
             Text(line.text.isEmpty ? "♪" : line.text)
                 .font(.system(size: fontSize, weight: .bold))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .opacity(isCurrent ? 1 : 0.38)
-                .blur(radius: isCurrent || reduceMotion ? 0 : min(CGFloat(distance) * 0.6, 2.4))
-                .scaleEffect(isCurrent || reduceMotion ? 1 : 0.96, anchor: .leading)
+                .opacity(distance == 0 ? 1 : 0.38)
+                .blur(radius: reduceMotion ? 0 : [0, 0.8, 1.8][distance])
+                .scaleEffect(distance == 0 || reduceMotion ? 1 : 0.96, anchor: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
-                .animation(.spring(response: 0.5, dampingFraction: 0.85), value: current)
+                .animation(.easeInOut(duration: 0.35), value: distance)
         }
         .buttonStyle(.press)
     }

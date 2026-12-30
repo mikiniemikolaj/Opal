@@ -2,7 +2,7 @@ import SwiftUI
 
 struct IslandView: View {
     @ObservedObject var model: IslandModel
-    @ObservedObject var music: MusicModel
+    let music: MusicModel
     let battery: BatteryModel
     let audio: AudioModel
     let calendar: CalendarModel
@@ -20,7 +20,7 @@ struct IslandView: View {
     }
 
     private var animation: Animation? {
-        reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.8)
+        reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82)
     }
 
     private var shape: IslandShape {
@@ -55,7 +55,8 @@ struct IslandView: View {
             .clipShape(shape)
             .overlay {
                 shape
-                    .stroke(LinearGradient(colors: [.clear, .white.opacity(0.14)], startPoint: .center, endPoint: .bottom), lineWidth: 1)
+                    .stroke(.white.opacity(0.14), lineWidth: 1)
+                    .mask(LinearGradient(colors: [.clear, .black], startPoint: .center, endPoint: .bottom))
                     .opacity(model.state.isOpen ? 1 : 0)
             }
             .frame(width: size.width, height: size.height)
