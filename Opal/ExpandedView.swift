@@ -78,7 +78,7 @@ struct ExpandedView: View {
             ZStack {
                 ThemeBackdrop(theme: settings.theme)
                     .opacity(showsCover ? 0 : 1)
-                CoverBackdrop(cover: music.cover)
+                CoverBackdrop(cover: music.cover, isVivid: settings.theme == .cover)
                     .opacity(showsCover ? 1 : 0)
             }
         }
@@ -96,7 +96,7 @@ struct ExpandedView: View {
     }
 
     private var showsCover: Bool {
-        model.tab == .home && music.track != nil && music.cover != nil
+        (model.tab == .home || settings.theme == .cover) && music.track != nil && music.cover != nil
     }
 
     private func open(_ tab: IslandTab) {

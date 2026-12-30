@@ -7,6 +7,7 @@ enum IslandTheme: String, CaseIterable, Identifiable {
     case ocean
     case sunset
     case candy
+    case cover
 
     var id: Self { self }
 
@@ -18,6 +19,7 @@ enum IslandTheme: String, CaseIterable, Identifiable {
         case .ocean: "Ocean"
         case .sunset: "Zachód słońca"
         case .candy: "Cukierek"
+        case .cover: "Okładka"
         }
     }
 
@@ -29,6 +31,7 @@ enum IslandTheme: String, CaseIterable, Identifiable {
         case .ocean: [Color(red: 0.02, green: 0.36, blue: 0.62), Color(red: 0.03, green: 0.5, blue: 0.66), Color(red: 0.08, green: 0.24, blue: 0.62)]
         case .sunset: [Color(red: 0.8, green: 0.36, blue: 0.12), Color(red: 0.74, green: 0.18, blue: 0.3), Color(red: 0.42, green: 0.14, blue: 0.5)]
         case .candy: [Color(red: 0.78, green: 0.24, blue: 0.55), Color(red: 0.52, green: 0.28, blue: 0.78), Color(red: 0.2, green: 0.42, blue: 0.82)]
+        case .cover: IslandTheme.graphite.colors
         }
     }
 }

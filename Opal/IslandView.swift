@@ -55,8 +55,7 @@ struct IslandView: View {
             }
             .clipShape(shape)
             .overlay {
-                shape
-                    .stroke(.white.opacity(0.14), lineWidth: 1)
+                IslandEdge(shape: shape, music: music, settings: settings)
                     .mask(LinearGradient(colors: [.clear, .black], startPoint: .center, endPoint: .bottom))
                     .opacity(model.state.isOpen ? 1 : 0)
             }
@@ -94,5 +93,20 @@ struct IslandView: View {
         case .timer(let kind):
             TimerNoticeView(kind: kind, height: model.metrics.notchSize.height)
         }
+    }
+}
+
+private struct IslandEdge: View {
+    let shape: IslandShape
+    @ObservedObject var music: MusicModel
+    @ObservedObject var settings: AppSettings
+
+    private var color: Color {
+        guard settings.theme == .cover, music.track != nil, let cover = music.cover else { return .white.opacity(0.14) }
+        return cover.accent.opacity(0.5)
+    }
+
+    var body: some View {
+        shape.stroke(color, lineWidth: 1)
     }
 }

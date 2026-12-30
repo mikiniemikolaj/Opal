@@ -8,6 +8,7 @@ struct Cover: @unchecked Sendable {
     let thumbnail: CGImage
     let backdrop: NSImage
     let accent: Color
+    let vividOpacity: Double
 
     private static let side = 32
     private static let largestSide = 640
@@ -35,8 +36,9 @@ struct Cover: @unchecked Sendable {
         self.icon = NSImage(cgImage: icon, size: .zero)
         self.thumbnail = thumbnail
         backdrop = NSImage(cgImage: Self.blurred(thumbnail) ?? thumbnail, size: .zero)
-        accent = Self.accent(of: UnsafeBufferPointer(start: pixels.assumingMemoryBound(to: UInt8.self),
-                                                     count: Self.side * Self.side * 4))
+        let bytes = UnsafeBufferPointer(start: pixels.assumingMemoryBound(to: UInt8.self), count: Self.side * Self.side * 4)
+        accent = Self.accent(of: bytes)
+        vividOpacity = min(0.9, 0.34 / max(Self.brightestArea(of: bytes), 0.01))
     }
 
     private static func scaled(_ file: CGImageSource, to side: Int) -> CGImage? {
@@ -101,6 +103,18 @@ struct Cover: @unchecked Sendable {
         vImageMatrixMultiply_ARGB8888(&pixels, &target, matrix, Int32(divisor), nil, nil, vImage_Flags(kvImageNoFlags))
     }
 
+    private static func brightestArea(of pixels: UnsafeBufferPointer<UInt8>) -> Double {
+        let block = 4
+        let columns = side / block
+        var sums = [Double](repeating: 0, count: columns * columns)
+        for offset in stride(from: 0, to: pixels.count, by: 4) {
+            let pixel = offset / 4
+            let luma = 0.213 * Double(pixels[offset]) + 0.715 * Double(pixels[offset + 1]) + 0.072 * Double(pixels[offset + 2])
+            sums[pixel / side / block * columns + pixel % side / block] += luma / 255
+        }
+        return (sums.max() ?? 0) / Double(block * block)
+    }
+
     private static func accent(of pixels: UnsafeBufferPointer<UInt8>) -> Color {
         let bucketCount = 12
         var weights = [Double](repeating: 0, count: bucketCount)
@@ -139,6 +153,7 @@ struct Cover: @unchecked Sendable {
 
 struct CoverBackdrop: View {
     let cover: Cover?
+    var isVivid = false
 
     var body: some View {
         ZStack {
@@ -147,14 +162,14 @@ struct CoverBackdrop: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .opacity(0.42)
+                    .opacity(isVivid ? cover.vividOpacity : 0.42)
                     .id(ObjectIdentifier(cover.image))
                     .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.12), .init(color: .black, location: 0.85)],
+        .mask(LinearGradient(stops: [.init(color: .clear, location: isVivid ? 0.06 : 0.12), .init(color: .black, location: isVivid ? 0.55 : 0.85)],
                              startPoint: .top, endPoint: .bottom))
         .animation(.easeInOut(duration: 0.5), value: cover.map { ObjectIdentifier($0.image) })
         .allowsHitTesting(false)
