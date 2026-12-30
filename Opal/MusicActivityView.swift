@@ -6,7 +6,7 @@ struct MusicActivityView: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ArtworkView(image: music.cover?.image, cornerRadius: 6, symbolSize: 11)
+            ArtworkView(image: music.cover?.icon, cornerRadius: 6, symbolSize: 11)
                 .frame(width: height - 10, height: height - 10)
                 .frame(width: IslandMetrics.activityWidth)
             Spacer(minLength: 0)
@@ -51,7 +51,9 @@ final class EqualizerNSView: NSView {
     }
 
     var tint = NSColor.white {
-        didSet { bars.forEach { $0.backgroundColor = tint.cgColor } }
+        didSet {
+            if tint != oldValue { bars.forEach { $0.backgroundColor = tint.cgColor } }
+        }
     }
 
     override init(frame: NSRect) {
@@ -104,6 +106,7 @@ final class EqualizerNSView: NSView {
             animation.calculationMode = .cubic
             animation.repeatCount = .infinity
             animation.isRemovedOnCompletion = false
+            animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
             bar.add(animation, forKey: "level")
         }
     }

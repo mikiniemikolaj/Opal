@@ -76,7 +76,7 @@ final class LockScreenBackdropView: NSView {
     }
 
     private func showCover() {
-        let source = cover?.backdrop.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        let source = cover?.thumbnail
         coverTask?.cancel()
         coverTask = Task { [weak self] in
             let image = await Task.detached(priority: .userInitiated) { source.flatMap(Self.blurred) }.value

@@ -10,7 +10,7 @@ struct TimerActivityView: View {
         HStack(spacing: 0) {
             Group {
                 if showsMusic {
-                    ArtworkView(image: music.cover?.image, cornerRadius: 6, symbolSize: 11)
+                    ArtworkView(image: music.cover?.icon, cornerRadius: 6, symbolSize: 11)
                         .frame(width: height - 10, height: height - 10)
                 } else if let session = timer.session {
                     TimerClock(session: session) { date in

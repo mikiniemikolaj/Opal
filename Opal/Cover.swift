@@ -1,16 +1,26 @@
+import Accelerate
 import AppKit
 import SwiftUI
 
-struct Cover {
+struct Cover: @unchecked Sendable {
     let image: NSImage
+    let icon: NSImage
+    let thumbnail: CGImage
     let backdrop: NSImage
     let accent: Color
 
     private static let side = 32
+    private static let largestSide = 640
+    private static let iconSide = 72
+
+    static func load(_ data: Data) async -> Cover? {
+        await Task.detached(priority: .userInitiated) { Cover(data: data) }.value
+    }
 
     init?(data: Data) {
-        guard let image = NSImage(data: data),
-              let source = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+        guard let file = CGImageSourceCreateWithData(data as CFData, nil),
+              let source = Self.scaled(file, to: Self.largestSide),
+              let icon = Self.icon(of: source),
               let context = CGContext(data: nil,
                                       width: Self.side,
                                       height: Self.side,
@@ -21,10 +31,74 @@ struct Cover {
         context.interpolationQuality = .medium
         context.draw(source, in: CGRect(x: 0, y: 0, width: Self.side, height: Self.side))
         guard let thumbnail = context.makeImage(), let pixels = context.data else { return nil }
-        self.image = image
-        backdrop = NSImage(cgImage: thumbnail, size: NSSize(width: Self.side, height: Self.side))
+        image = NSImage(cgImage: source, size: .zero)
+        self.icon = NSImage(cgImage: icon, size: .zero)
+        self.thumbnail = thumbnail
+        backdrop = NSImage(cgImage: Self.blurred(thumbnail) ?? thumbnail, size: .zero)
         accent = Self.accent(of: UnsafeBufferPointer(start: pixels.assumingMemoryBound(to: UInt8.self),
                                                      count: Self.side * Self.side * 4))
+    }
+
+    private static func scaled(_ file: CGImageSource, to side: Int) -> CGImage? {
+        CGImageSourceCreateThumbnailAtIndex(file, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                      kCGImageSourceCreateThumbnailWithTransform: true,
+                                                      kCGImageSourceShouldCacheImmediately: true,
+                                                      kCGImageSourceThumbnailMaxPixelSize: side] as CFDictionary)
+    }
+
+    private static func icon(of source: CGImage) -> CGImage? {
+        let scale = CGFloat(iconSide) / CGFloat(max(source.width, source.height))
+        let size = CGSize(width: (CGFloat(source.width) * scale).rounded(), height: (CGFloat(source.height) * scale).rounded())
+        guard let context = CGContext(data: nil,
+                                      width: max(Int(size.width), 1),
+                                      height: max(Int(size.height), 1),
+                                      bitsPerComponent: 8,
+                                      bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(origin: .zero, size: size))
+        return context.makeImage()
+    }
+
+    private static func blurred(_ thumbnail: CGImage) -> CGImage? {
+        let side = Self.side * 4
+        guard let context = CGContext(data: nil,
+                                      width: side,
+                                      height: side,
+                                      bitsPerComponent: 8,
+                                      bytesPerRow: side * 4,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: side, height: side))
+        guard let data = context.data else { return nil }
+        var pixels = vImage_Buffer(data: data, height: vImagePixelCount(side), width: vImagePixelCount(side), rowBytes: side * 4)
+        let copy = UnsafeMutableRawPointer.allocate(byteCount: side * side * 4, alignment: 16)
+        defer { copy.deallocate() }
+        var other = vImage_Buffer(data: copy, height: pixels.height, width: pixels.width, rowBytes: side * 4)
+        let sigma = 30 * Double(side) / 520
+        let box = UInt32((12 * sigma * sigma / 4 + 1).squareRoot()) | 1
+        for _ in 0..<2 {
+            vImageBoxConvolve_ARGB8888(&pixels, &other, nil, 0, 0, box, box, nil, vImage_Flags(kvImageEdgeExtend))
+            vImageBoxConvolve_ARGB8888(&other, &pixels, nil, 0, 0, box, box, nil, vImage_Flags(kvImageEdgeExtend))
+        }
+        saturate(&pixels, by: 1.4)
+        return context.makeImage()
+    }
+
+    private static func saturate(_ pixels: inout vImage_Buffer, by amount: Double) {
+        let divisor = 256.0
+        let gray = [0.213, 0.715, 0.072].map { $0 * (1 - amount) }
+        var matrix = [Int16](repeating: 0, count: 16)
+        for source in 0..<3 {
+            for target in 0..<3 {
+                matrix[source * 4 + target] = Int16(((gray[source] + (source == target ? amount : 0)) * divisor).rounded())
+            }
+        }
+        matrix[15] = Int16(divisor)
+        var target = pixels
+        vImageMatrixMultiply_ARGB8888(&pixels, &target, matrix, Int32(divisor), nil, nil, vImage_Flags(kvImageNoFlags))
     }
 
     private static func accent(of pixels: UnsafeBufferPointer<UInt8>) -> Color {
@@ -73,8 +147,6 @@ struct CoverBackdrop: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .blur(radius: 30, opaque: true)
-                    .saturation(1.4)
                     .opacity(0.42)
                     .id(ObjectIdentifier(cover.image))
                     .transition(.opacity)

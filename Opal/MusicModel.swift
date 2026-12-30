@@ -3,13 +3,11 @@ import Combine
 
 @MainActor
 final class MusicModel: ObservableObject {
-    typealias Script = (String, [String]) async throws -> String
-
     @Published private(set) var track: Track?
     @Published private(set) var cover: Cover?
     @Published private(set) var deniedPlayer: MusicPlayer?
 
-    private let runScript: Script
+    private let remote: PlayerRemote
     private let runningPlayers: () -> [MusicPlayer]
     private let playerNotifications = SystemNotifications(names: MusicPlayer.allCases.map(\.changeNotification))
     private var subscriptions = Set<AnyCancellable>()
@@ -17,9 +15,9 @@ final class MusicModel: ObservableObject {
     private var needsRefresh = false
     private var artworkTask: Task<Void, Never>?
 
-    init(runScript: @escaping Script = { try await ScriptRunner.run($0, arguments: $1) },
+    init(remote: PlayerRemote = PlayerRemote(),
          runningPlayers: @escaping () -> [MusicPlayer] = MusicModel.openPlayers) {
-        self.runScript = runScript
+        self.remote = remote
         self.runningPlayers = runningPlayers
     }
 
@@ -72,7 +70,7 @@ final class MusicModel: ObservableObject {
         }
         let player = current.player
         Task {
-            _ = try? await runScript(player.commandScript(command), [])
+            _ = try? await remote.send(player, command)
             try? await Task.sleep(for: .milliseconds(250))
             refresh()
         }
@@ -83,11 +81,10 @@ final class MusicModel: ObservableObject {
         var denied: MusicPlayer?
         for player in runningPlayers() {
             do {
-                let output = try await runScript(player.stateScript, [])
-                if let track = Track(player: player, output: output, at: Date()) {
-                    found.append(track)
+                if let current = try await remote.read(player, track) {
+                    found.append(current)
                 }
-            } catch ScriptError.accessDenied {
+            } catch PlayerError.accessDenied {
                 denied = denied ?? player
             } catch {
                 continue
@@ -96,13 +93,15 @@ final class MusicModel: ObservableObject {
         let best = found.first(where: \.isPlaying)
             ?? found.first { $0.player == track?.player }
             ?? found.first
-        deniedPlayer = best == nil ? denied : nil
+        let newDenied = best == nil ? denied : nil
+        if deniedPlayer != newDenied { deniedPlayer = newDenied }
         show(best)
     }
 
     private func show(_ newTrack: Track?) {
         let changed = newTrack?.id != track?.id || newTrack?.player != track?.player
-        track = newTrack
+        if let newTrack, let track, newTrack.continues(track) { return }
+        if track != newTrack { track = newTrack }
         guard changed else { return }
         artworkTask?.cancel()
         guard let newTrack else {
@@ -121,14 +120,10 @@ final class MusicModel: ObservableObject {
         case .spotify:
             guard let url = track.artworkURL,
                   let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
-            return Cover(data: data)
+            return await Cover.load(data)
         case .appleMusic:
-            let file = FileManager.default.temporaryDirectory
-                .appendingPathComponent("opal-artwork-\(UUID().uuidString)")
-            defer { try? FileManager.default.removeItem(at: file) }
-            guard (try? await runScript(MusicPlayer.artworkScript, [file.path])) != nil,
-                  let data = try? Data(contentsOf: file) else { return nil }
-            return Cover(data: data)
+            guard let data = try? await remote.artwork() else { return nil }
+            return await Cover.load(data)
         }
     }
 

@@ -18,55 +18,62 @@ enum MusicPlayer: String, CaseIterable {
         }
     }
 
-    var stateScript: String {
-        let identifier: String
-        let milliseconds: String
-        let artwork: String
+    private var suite: String {
         switch self {
-        case .spotify:
-            identifier = "id of current track"
-            milliseconds = "get duration of current track"
-            artwork = "artwork url of current track"
-        case .appleMusic:
-            identifier = "persistent ID of current track"
-            milliseconds = "(get duration of current track) * 1000"
-            artwork = "\"\""
+        case .spotify: "spfy"
+        case .appleMusic: "hook"
         }
-        return """
-        tell application id "\(rawValue)"
-            if player state is stopped then return ""
-            set playbackFlag to "0"
-            if player state is playing then set playbackFlag to "1"
-            set lengthValue to 0
-            try
-                set lengthValue to round (\(milliseconds))
-            end try
-            set positionValue to 0
-            try
-                set positionValue to round ((player position) * 1000)
-            end try
-            set artworkValue to ""
-            try
-                set artworkValue to \(artwork)
-            end try
-            set fieldMark to character id 31
-            return playbackFlag & fieldMark & (\(identifier)) & fieldMark & (name of current track) & fieldMark & (artist of current track) & fieldMark & positionValue & fieldMark & lengthValue & fieldMark & artworkValue
-        end tell
-        """
     }
 
-    static let artworkScript = """
-    on run argv
-        tell application id "com.apple.Music" to set artworkData to raw data of artwork 1 of current track
-        set target to open for access (POSIX file (item 1 of argv)) with write permission
-        set eof target to 0
-        write artworkData to target
-        close access target
-    end run
-    """
+    func currentTrack(known: Track?) throws -> Track? {
+        let app = NSAppleEventDescriptor.null()
+        let state = try AppleEvents.get(app.property("pPlS"), from: rawValue)?.enumCodeValue
+        guard let state, state != "kPSS".code else { return nil }
+        let current = app.property("pTrk")
+        func text(_ code: String) throws -> String {
+            try AppleEvents.get(current.property(code), from: rawValue)?.stringValue ?? ""
+        }
+        func number(_ object: NSAppleEventDescriptor) -> Double {
+            (try? AppleEvents.get(object, from: rawValue))?.doubleValue ?? 0
+        }
+        let id = try text(self == .spotify ? "ID  " : "pPIS")
+        if var track = known, track.player == self, track.id == id, !id.isEmpty, track.duration > 0 {
+            track.isPlaying = state == "kPSP".code
+            track.position = number(app.property("pPos"))
+            track.updatedAt = Date()
+            return track
+        }
+        let title = try text("pnam")
+        guard !title.isEmpty else { return nil }
+        let artist = try text("pArt")
+        let length = number(current.property("pDur"))
+        let artwork = self == .spotify ? (try? text("aUrl")).flatMap(URL.init) : nil
+        return Track(player: self,
+                     id: id,
+                     title: title,
+                     artist: artist,
+                     artworkURL: artwork.flatMap { $0.scheme == "https" ? $0 : nil },
+                     duration: self == .spotify ? length / 1000 : length,
+                     isPlaying: state == "kPSP".code,
+                     position: number(app.property("pPos")),
+                     updatedAt: Date())
+    }
 
-    func commandScript(_ command: MusicCommand) -> String {
-        "tell application id \"\(rawValue)\" to \(command.script)"
+    func send(_ command: MusicCommand) throws {
+        switch command {
+        case .playPause: try AppleEvents.send(suite, "PlPs", to: rawValue)
+        case .next: try AppleEvents.send(suite, "Next", to: rawValue)
+        case .previous: try AppleEvents.send(suite, "Prev", to: rawValue)
+        case .seek(let seconds):
+            try AppleEvents.set(NSAppleEventDescriptor.null().property("pPos"),
+                                to: NSAppleEventDescriptor(double: seconds.rounded()),
+                                in: rawValue)
+        }
+    }
+
+    func artwork() throws -> Data? {
+        let picture = NSAppleEventDescriptor.null().property("pTrk").element("cArt", at: 1).property("pRaw")
+        return try AppleEvents.get(picture, from: rawValue)?.data
     }
 }
 
@@ -75,13 +82,4 @@ enum MusicCommand: Equatable {
     case next
     case previous
     case seek(TimeInterval)
-
-    var script: String {
-        switch self {
-        case .playPause: "playpause"
-        case .next: "next track"
-        case .previous: "previous track"
-        case .seek(let seconds): "set player position to \(Int(seconds.rounded()))"
-        }
-    }
 }
