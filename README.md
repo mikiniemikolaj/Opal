@@ -7,9 +7,11 @@
 <p align="center">Dynamic Island dla MacBooka. Czarna wyspa wokół notcha, która rozwija się po najechaniu myszą.</p>
 
 <p align="center">
-  <img src="docs/start.png" width="568" alt="Rozwinięta wyspa z zegarem i najbliższym wydarzeniem">
+  <img src="docs/start.png" width="616" alt="Rozwinięta wyspa z zegarem i najbliższym wydarzeniem">
   <br>
-  <img src="docs/minutnik.png" width="568" alt="Minutnik i Pomodoro w wyspie">
+  <img src="docs/minutnik.png" width="616" alt="Minutnik i Pomodoro w wyspie">
+  <br>
+  <img src="docs/okno.png" width="616" alt="Okno Opala z wyborem motywu">
 </p>
 
 ## Co potrafi
@@ -36,7 +38,7 @@
 - pełnoekranowy odtwarzacz w kolorach okładki, z tekstem piosenki,
 - cztery style: klasyczny, płyta winylowa, sam tekst i minimalistyczny.
 
-W ustawieniach zmienisz motyw wyspy, kolejność zakładek i powiadomienia. Opal uruchamia się sam przy logowaniu, co też możesz tam wyłączyć. Na pełnym ekranie wyspa się chowa.
+Zębatka w prawym górnym rogu wyspy otwiera okno Opala. Wybierzesz w nim motyw, także taki w kolorach okładki grającego albumu, oraz zmienisz kolejność zakładek i powiadomienia. Opal uruchamia się sam przy logowaniu, co też możesz tam wyłączyć. O nowej wersji powiadomi Cię w wyspie i zainstaluje ją jednym kliknięciem. Na pełnym ekranie wyspa się chowa.
 
 ## Wymagania
 
@@ -78,6 +80,7 @@ Aplikacja jest podpisana lokalnie, więc po aktualizacji system może zapytać p
 - Do Open-Meteo trafia wpisywana nazwa miasta i współrzędne wybranego miejsca, a na początku Warszawy.
 - Do LRCLIB trafia tytuł, wykonawca i długość utworu, gdy tekst piosenki jest włączony w wyspie lub pokazywany na ekranie blokady.
 - Okładki ze Spotify są pobierane z serwerów Spotify.
+- Co kilka godzin Opal sprawdza na GitHubie, czy jest nowa wersja. Możesz to wyłączyć.
 
 ## Źródła danych
 

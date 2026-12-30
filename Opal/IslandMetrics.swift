@@ -4,7 +4,7 @@ struct IslandMetrics: Equatable {
     static let expandedPadding: CGFloat = 34
     static let tabWidth: CGFloat = 30
     static let tabSpacing: CGFloat = 4
-    private static let expandedSideWidth: CGFloat = 170
+    private static let expandedSideWidth: CGFloat = 194
     static let shadowMargin: CGFloat = 24
     static let activityWidth: CGFloat = 36
     static let timerWidth: CGFloat = 54
@@ -16,7 +16,7 @@ struct IslandMetrics: Equatable {
     let notchSize: CGSize
 
     var expandedSize: CGSize {
-        CGSize(width: max(520, notchSize.width + Self.expandedSideWidth * 2), height: 190)
+        CGSize(width: max(520, ((notchSize.width + Self.expandedSideWidth * 2) / 2).rounded(.up) * 2), height: 190)
     }
 
     var tabsBeforeNotch: Int {

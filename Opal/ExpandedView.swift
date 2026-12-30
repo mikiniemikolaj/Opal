@@ -62,6 +62,11 @@ struct ExpandedView: View {
                             .foregroundStyle(.white.opacity(0.6))
                             .fixedSize()
                     }
+                    ControlButton(symbol: "gearshape.fill", label: "Otwórz okno Opala", size: 12, frame: 24) {
+                        model.settingsRequests.send()
+                    }
+                    .padding(.leading, 6)
+                    .padding(.trailing, -6)
                 }
                 .padding(.leading, 4)
                 .frame(maxWidth: .infinity)

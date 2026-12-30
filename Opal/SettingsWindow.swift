@@ -2,15 +2,17 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class SettingsWindow {
+final class SettingsWindow: NSObject, NSWindowDelegate {
     private let settings: AppSettings
+    private let music: MusicModel
     private let clipboard: ClipboardModel
     private let loginItem: LoginItem
     private let updates: UpdateModel
     private(set) var window: NSWindow?
 
-    init(settings: AppSettings, clipboard: ClipboardModel, loginItem: LoginItem, updates: UpdateModel) {
+    init(settings: AppSettings, music: MusicModel, clipboard: ClipboardModel, loginItem: LoginItem, updates: UpdateModel) {
         self.settings = settings
+        self.music = music
         self.clipboard = clipboard
         self.loginItem = loginItem
         self.updates = updates
@@ -19,15 +21,29 @@ final class SettingsWindow {
     func show() {
         let window = window ?? makeWindow()
         self.window = window
+        NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
     }
 
+    func windowWillClose(_ notification: Notification) {
+        window = nil
+        NSApplication.shared.setActivationPolicy(.accessory)
+    }
+
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings, clipboard: clipboard, loginItem: loginItem, updates: updates)))
-        window.title = "Ustawienia Opal"
-        window.styleMask = [.titled, .closable, .miniaturizable]
+        let content = SettingsView(settings: settings, music: music, clipboard: clipboard, loginItem: loginItem, updates: updates)
+        let hosting = NSHostingController(rootView: content)
+        hosting.sizingOptions = []
+        let window = NSWindow(contentViewController: hosting)
+        window.title = "Opal"
+        window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.setContentSize(SettingsView.size)
         window.center()
         return window
     }

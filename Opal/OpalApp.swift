@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 @main
@@ -17,7 +18,7 @@ struct OpalApp: App {
             }
             .disabled(!showsLockScreenMusic)
             Divider()
-            Button("Ustawienia…") {
+            Button("Otwórz okno Opala") {
                 delegate.settingsWindow.show()
             }
             .keyboardShortcut(",")
@@ -46,8 +47,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let fullScreen = FullScreenMonitor()
     private let loginItem = LoginItem()
     let updates = UpdateModel()
-    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, clipboard: clipboard, loginItem: loginItem, updates: updates)
+    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, music: music, clipboard: clipboard, loginItem: loginItem, updates: updates)
     private var island: IslandController?
+    private var settingsRequest: AnyCancellable?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -55,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         loginItem.enableByDefault()
         loginItem.renewAfterUpdate(to: updates.version.description)
         island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen, updates: updates)
+        settingsRequest = island?.model.settingsRequests.sink { [weak self] in self?.settingsWindow.show() }
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()
@@ -65,6 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         meetings.start(with: calendar)
         calendar.start()
         updates.start()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        settingsWindow.show()
+        return false
     }
 
     private func quitOtherCopies() {

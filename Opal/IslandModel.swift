@@ -37,6 +37,7 @@ final class IslandModel: ObservableObject {
     @Published var isEditing = false
     @Published var metrics: IslandMetrics
     let bannerClosed = PassthroughSubject<Void, Never>()
+    let settingsRequests = PassthroughSubject<Void, Never>()
 
     init(metrics: IslandMetrics) {
         self.metrics = metrics
