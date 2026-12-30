@@ -13,6 +13,7 @@ struct IslandView: View {
     let headphones: HeadphonesModel
     let clipboard: ClipboardModel
     let lyrics: LyricsModel
+    let updates: UpdateModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var size: CGSize {
@@ -81,6 +82,8 @@ struct IslandView: View {
         case .headphones(let device):
             HeadphonesBannerView(device: device, headphones: headphones, notchHeight: model.metrics.notchSize.height)
                 .id(device.uid)
+        case .update:
+            UpdateBannerView(updates: updates, notchHeight: model.metrics.notchSize.height) { model.bannerClosed.send() }
         }
     }
 

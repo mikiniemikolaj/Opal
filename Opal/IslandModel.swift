@@ -9,6 +9,7 @@ enum IslandNotice: Equatable {
 enum IslandBanner: Equatable {
     case meeting(CalendarEvent)
     case headphones(Headphones)
+    case update
 }
 
 struct IslandState: Equatable {

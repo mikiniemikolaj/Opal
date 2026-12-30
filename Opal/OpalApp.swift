@@ -21,6 +21,7 @@ struct OpalApp: App {
                 delegate.settingsWindow.show()
             }
             .keyboardShortcut(",")
+            UpdateMenu(updates: delegate.updates)
             Button("Zakończ Opal") {
                 NSApplication.shared.terminate(nil)
             }
@@ -44,14 +45,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipboard = ClipboardModel()
     private let fullScreen = FullScreenMonitor()
     private let loginItem = LoginItem()
-    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, clipboard: clipboard, loginItem: loginItem)
+    let updates = UpdateModel()
+    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, clipboard: clipboard, loginItem: loginItem, updates: updates)
     private var island: IslandController?
     private var lockScreen: LockScreenController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         quitOtherCopies()
         loginItem.enableByDefault()
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen)
+        loginItem.renewAfterUpdate(to: updates.version.description)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen, updates: updates)
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
         music.start()
@@ -61,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         headphones.start(with: audio)
         meetings.start(with: calendar)
         calendar.start()
+        updates.start()
     }
 
     private func quitOtherCopies() {

@@ -12,6 +12,7 @@ final class IslandController {
     private let meetings: MeetingModel
     private let settings: AppSettings
     private let headphones: HeadphonesModel
+    private let updates: UpdateModel
     private var hoverTask: Task<Void, Never>?
     private var shrinkTask: Task<Void, Never>?
     private var activityTask: Task<Void, Never>?
@@ -19,9 +20,10 @@ final class IslandController {
     private var noticeTask: Task<Void, Never>?
     private var bannerTask: Task<Void, Never>?
     private var isHidden = false
+    private var hasWaitingUpdate = false
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel, fullScreen: FullScreenMonitor) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel, fullScreen: FullScreenMonitor, updates: UpdateModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
@@ -29,11 +31,12 @@ final class IslandController {
         self.meetings = meetings
         self.settings = settings
         self.headphones = headphones
+        self.updates = updates
         model = IslandModel(metrics: metrics)
 
         let hoverView = HoverView()
         hoverView.onHoverChange = { [weak self] in self?.trackPointer() }
-        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics))
+        let hosting = IslandHostingView(rootView: IslandView(model: model, music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, updates: updates))
         hosting.sizingOptions = []
         hosting.autoresizingMask = [.width, .height]
         hosting.frame = hoverView.bounds
@@ -72,6 +75,9 @@ final class IslandController {
         headphones.arrivals
             .filter { _ in settings.showsHeadphones }
             .sink { [weak self] in self?.present(.headphones($0), for: .seconds(5)) }
+            .store(in: &subscriptions)
+        updates.announcements
+            .sink { [weak self] in self?.presentUpdate() }
             .store(in: &subscriptions)
         fullScreen.$isFullScreen
             .combineLatest(settings.$hidesInFullScreen)
@@ -112,6 +118,7 @@ final class IslandController {
             panel.orderOut(nil)
         } else {
             panel.orderFrontRegardless()
+            if hasWaitingUpdate { presentUpdate() }
         }
     }
 
@@ -165,7 +172,7 @@ final class IslandController {
         bannerTask?.cancel()
         bannerTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
-            while let self, !Task.isCancelled, !self.model.state.isExpanded, self.pointerIsOverIsland {
+            while let self, !Task.isCancelled, !self.model.state.isExpanded, self.pointerIsOverIsland || self.isUpdating {
                 try? await Task.sleep(for: .milliseconds(500))
             }
             guard !Task.isCancelled else { return }
@@ -176,6 +183,18 @@ final class IslandController {
     private func closeBanner() {
         bannerTask?.cancel()
         change { $0.banner = nil }
+        if hasWaitingUpdate, !isHidden { presentUpdate() }
+    }
+
+    private var isUpdating: Bool {
+        model.state.banner == .update && updates.isBusy
+    }
+
+    private func presentUpdate() {
+        hasWaitingUpdate = isHidden || (model.state.banner != nil && model.state.banner != .update)
+        guard !hasWaitingUpdate else { return }
+        setExpanded(false)
+        present(.update, for: .seconds(20))
     }
 
     private func setTyping(_ isTyping: Bool) {

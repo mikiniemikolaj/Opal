@@ -5,6 +5,7 @@ struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clipboard: ClipboardModel
     @ObservedObject var loginItem: LoginItem
+    let updates: UpdateModel
     @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
     @AppStorage(LockScreenStyle.key) private var lockScreenStyle = LockScreenStyle.classic
 
@@ -21,6 +22,7 @@ struct SettingsView: View {
                     Text("Działa po otwarciu Opala z folderu Aplikacje.")
                 }
             }
+            UpdateSettings(updates: updates)
             Section("Motyw wyspy") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 14) {
                     ForEach(IslandTheme.allCases) { theme in

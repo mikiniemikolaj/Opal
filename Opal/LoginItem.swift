@@ -11,6 +11,8 @@ struct LoginService {
 @MainActor
 final class LoginItem: ObservableObject {
     private static let decidedKey = "loginItemDecided"
+    private static let versionKey = "loginItemVersion"
+    private static let renewingKey = "loginItemRenewing"
 
     @Published private(set) var status: SMAppService.Status
     let isInstalled: Bool
@@ -37,8 +39,24 @@ final class LoginItem: ObservableObject {
         if isOn { defaults.set(true, forKey: Self.decidedKey) }
     }
 
+    func renewAfterUpdate(to version: String) {
+        guard isInstalled else { return }
+        let isInterrupted = defaults.bool(forKey: Self.renewingKey)
+        if status == .enabled, defaults.string(forKey: Self.versionKey) != version {
+            defaults.set(true, forKey: Self.renewingKey)
+            apply(false)
+            apply(true)
+        } else if isInterrupted, !isOn {
+            apply(true)
+        }
+        guard isOn else { return }
+        defaults.set(version, forKey: Self.versionKey)
+        defaults.removeObject(forKey: Self.renewingKey)
+    }
+
     func setOn(_ on: Bool) {
         defaults.set(true, forKey: Self.decidedKey)
+        defaults.removeObject(forKey: Self.renewingKey)
         apply(on)
     }
 
