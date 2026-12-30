@@ -36,7 +36,7 @@
 - pełnoekranowy odtwarzacz w kolorach okładki, z tekstem piosenki,
 - cztery style: klasyczny, płyta winylowa, sam tekst i minimalistyczny.
 
-W ustawieniach zmienisz motyw wyspy, kolejność zakładek i powiadomienia. Tam też włączysz uruchamianie przy logowaniu. Na pełnym ekranie wyspa się chowa.
+W ustawieniach zmienisz motyw wyspy, kolejność zakładek i powiadomienia. Opal uruchamia się sam przy logowaniu, co też możesz tam wyłączyć. Na pełnym ekranie wyspa się chowa.
 
 ## Wymagania
 

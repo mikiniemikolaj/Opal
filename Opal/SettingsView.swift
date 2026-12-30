@@ -4,7 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clipboard: ClipboardModel
-    @StateObject private var loginItem = LoginItem()
+    @ObservedObject var loginItem: LoginItem
     @AppStorage(LockScreenController.enabledKey) private var showsLockScreenMusic = true
     @AppStorage(LockScreenStyle.key) private var lockScreenStyle = LockScreenStyle.classic
 

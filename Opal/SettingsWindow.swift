@@ -5,11 +5,13 @@ import SwiftUI
 final class SettingsWindow {
     private let settings: AppSettings
     private let clipboard: ClipboardModel
+    private let loginItem: LoginItem
     private(set) var window: NSWindow?
 
-    init(settings: AppSettings, clipboard: ClipboardModel) {
+    init(settings: AppSettings, clipboard: ClipboardModel, loginItem: LoginItem) {
         self.settings = settings
         self.clipboard = clipboard
+        self.loginItem = loginItem
     }
 
     func show() {
@@ -20,7 +22,7 @@ final class SettingsWindow {
     }
 
     private func makeWindow() -> NSWindow {
-        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings, clipboard: clipboard)))
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings, clipboard: clipboard, loginItem: loginItem)))
         window.title = "Ustawienia Opal"
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
