@@ -92,3 +92,7 @@ Aplikacja jest podpisana lokalnie, więc po aktualizacji system może zapytać p
 - Ekran blokady i wykrywanie pełnego ekranu korzystają z prywatnych funkcji macOS, więc aktualizacja systemu może je zepsuć.
 - Nie każda piosenka ma tekst w LRCLIB.
 - Gry, które tylko rozciągają okno na cały ekran, mogą nie zostać wykryte.
+
+## Licencja
+
+Opala możesz za darmo pobrać i używać. Nie wolno go zmieniać, sprzedawać ani udostępniać dalej. Szczegóły są w pliku [LICENSE](LICENSE).
