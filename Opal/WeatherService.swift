@@ -56,6 +56,17 @@ struct WeatherService {
         return try Self.weather(from: data)
     }
 
+    func quarters(for place: WeatherPlace) async throws -> [QuarterForecast] {
+        let data = try await fetch(url("https://api.open-meteo.com/v1/forecast", [
+            "latitude": String(place.latitude),
+            "longitude": String(place.longitude),
+            "minutely_15": "precipitation,weather_code",
+            "forecast_minutely_15": "8",
+            "timeformat": "unixtime"
+        ]))
+        return try Self.quarters(from: data)
+    }
+
     func places(matching query: String) async throws -> [WeatherPlace] {
         let data = try await fetch(url("https://geocoding-api.open-meteo.com/v1/search", [
             "name": query,
@@ -63,6 +74,17 @@ struct WeatherService {
             "language": "pl"
         ]))
         return try JSONDecoder().decode(PlacesResponse.self, from: data).results ?? []
+    }
+
+    static func quarters(from data: Data) throws -> [QuarterForecast] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        let values = try decoder.decode(QuartersResponse.self, from: data).minutely_15
+        let count = min(values.time.count, values.precipitation.count, values.weather_code.count)
+        return (0..<count).compactMap { index in
+            guard let precipitation = values.precipitation[index], let code = values.weather_code[index] else { return nil }
+            return QuarterForecast(end: values.time[index], precipitation: precipitation, condition: WeatherCondition(code: code))
+        }
     }
 
     static func weather(from data: Data) throws -> Weather {
@@ -97,6 +119,16 @@ struct WeatherService {
 
 private struct PlacesResponse: Decodable {
     let results: [WeatherPlace]?
+}
+
+private struct QuartersResponse: Decodable {
+    struct Values: Decodable {
+        let time: [Date]
+        let precipitation: [Double?]
+        let weather_code: [Int?]
+    }
+
+    let minutely_15: Values
 }
 
 private struct ForecastResponse: Decodable {

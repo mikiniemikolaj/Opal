@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let audio = AudioModel()
     private let calendar = CalendarModel()
     private let weather = WeatherModel()
+    private let weatherAlerts = WeatherAlertModel()
     private let timer = TimerModel()
     private let meetings = MeetingModel()
     private let settings = AppSettings()
@@ -47,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let fullScreen = FullScreenMonitor()
     private let loginItem = LoginItem()
     let updates = UpdateModel()
-    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, music: music, clipboard: clipboard, loginItem: loginItem, updates: updates)
+    private(set) lazy var settingsWindow = SettingsWindow(settings: settings, music: music, weather: weather, clipboard: clipboard, loginItem: loginItem, updates: updates)
     private var island: IslandController?
     private var settingsRequest: AnyCancellable?
     private var lockScreen: LockScreenController?
@@ -56,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitOtherCopies()
         loginItem.enableByDefault()
         loginItem.renewAfterUpdate(to: updates.version.description)
-        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen, updates: updates)
+        island = IslandController(music: music, battery: battery, audio: audio, calendar: calendar, weather: weather, timer: timer, meetings: meetings, settings: settings, headphones: headphones, clipboard: clipboard, lyrics: lyrics, fullScreen: fullScreen, updates: updates, alerts: weatherAlerts)
         settingsRequest = island?.model.settingsRequests.sink { [weak self] in self?.settingsWindow.show() }
         lockScreen = LockScreenController(music: music, lyrics: lyrics)
         lockScreen?.start()
@@ -68,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         meetings.start(with: calendar)
         calendar.start()
         updates.start()
+        weatherAlerts.start(with: weather, settings: settings)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

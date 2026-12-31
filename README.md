@@ -31,7 +31,8 @@
 - odliczanie minutnika,
 - podłączenie ładowarki i niski poziom baterii,
 - podłączenie słuchawek z poziomem ich baterii,
-- przypomnienie 5 minut przed spotkaniem i w chwili rozpoczęcia.
+- przypomnienie 5 minut przed spotkaniem i w chwili rozpoczęcia,
+- ostrzeżenie do godziny przed deszczem lub burzą.
 
 **Na ekranie blokady**
 

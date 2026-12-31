@@ -5,14 +5,16 @@ import SwiftUI
 final class SettingsWindow: NSObject, NSWindowDelegate {
     private let settings: AppSettings
     private let music: MusicModel
+    private let weather: WeatherModel
     private let clipboard: ClipboardModel
     private let loginItem: LoginItem
     private let updates: UpdateModel
     private(set) var window: NSWindow?
 
-    init(settings: AppSettings, music: MusicModel, clipboard: ClipboardModel, loginItem: LoginItem, updates: UpdateModel) {
+    init(settings: AppSettings, music: MusicModel, weather: WeatherModel, clipboard: ClipboardModel, loginItem: LoginItem, updates: UpdateModel) {
         self.settings = settings
         self.music = music
+        self.weather = weather
         self.clipboard = clipboard
         self.loginItem = loginItem
         self.updates = updates
@@ -34,7 +36,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     }
 
     private func makeWindow() -> NSWindow {
-        let content = SettingsView(settings: settings, music: music, clipboard: clipboard, loginItem: loginItem, updates: updates)
+        let content = SettingsView(settings: settings, music: music, weather: weather, clipboard: clipboard, loginItem: loginItem, updates: updates)
         let hosting = NSHostingController(rootView: content)
         hosting.sizingOptions = []
         let window = NSWindow(contentViewController: hosting)

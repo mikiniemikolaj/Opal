@@ -21,9 +21,10 @@ final class IslandController {
     private var bannerTask: Task<Void, Never>?
     private var isHidden = false
     private var hasWaitingUpdate = false
+    private var waitingAlert: WeatherAlert?
     private var subscriptions = Set<AnyCancellable>()
 
-    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel, fullScreen: FullScreenMonitor, updates: UpdateModel) {
+    init?(music: MusicModel, battery: BatteryModel, audio: AudioModel, calendar: CalendarModel, weather: WeatherModel, timer: TimerModel, meetings: MeetingModel, settings: AppSettings, headphones: HeadphonesModel, clipboard: ClipboardModel, lyrics: LyricsModel, fullScreen: FullScreenMonitor, updates: UpdateModel, alerts: WeatherAlertModel) {
         guard let metrics = IslandMetrics.current() else { return nil }
         self.music = music
         self.calendar = calendar
@@ -79,6 +80,13 @@ final class IslandController {
         updates.announcements
             .sink { [weak self] in self?.presentUpdate() }
             .store(in: &subscriptions)
+        alerts.alerts
+            .sink { [weak self] in self?.presentAlert($0) }
+            .store(in: &subscriptions)
+        settings.$showsWeatherAlerts
+            .filter { !$0 }
+            .sink { [weak self] _ in self?.waitingAlert = nil }
+            .store(in: &subscriptions)
         fullScreen.$isFullScreen
             .combineLatest(settings.$hidesInFullScreen)
             .sink { [weak self] isFullScreen, hides in self?.setHidden(isFullScreen && hides) }
@@ -118,7 +126,7 @@ final class IslandController {
             panel.orderOut(nil)
         } else {
             panel.orderFrontRegardless()
-            if hasWaitingUpdate { presentUpdate() }
+            presentWaiting()
         }
     }
 
@@ -183,7 +191,26 @@ final class IslandController {
     private func closeBanner() {
         bannerTask?.cancel()
         change { $0.banner = nil }
-        if hasWaitingUpdate, !isHidden { presentUpdate() }
+        presentWaiting()
+    }
+
+    private func presentWaiting() {
+        guard !isHidden else { return }
+        if hasWaitingUpdate {
+            presentUpdate()
+        } else if let waitingAlert {
+            presentAlert(waitingAlert)
+        }
+    }
+
+    private func presentAlert(_ alert: WeatherAlert) {
+        waitingAlert = nil
+        guard alert.start > Date() else { return }
+        guard !isHidden, !model.state.isOpen else {
+            waitingAlert = alert
+            return
+        }
+        present(.weather(alert), for: .seconds(12))
     }
 
     private var isUpdating: Bool {
@@ -224,6 +251,7 @@ final class IslandController {
                 try? await Task.sleep(for: .milliseconds(target ? (self.model.state.isExpanded ? 150 : 50) : 180))
                 if self.shouldStayExpanded == target {
                     self.setExpanded(target)
+                    if !target { self.presentWaiting() }
                 }
             }
             self?.hoverTask = nil

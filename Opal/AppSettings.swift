@@ -15,6 +15,7 @@ final class AppSettings: ObservableObject {
         static let timer = "showsTimerNotices"
         static let headphones = "showsHeadphones"
         static let meetings = "showsMeetingReminders"
+        static let weatherAlerts = "showsWeatherAlerts"
     }
 
     @Published var theme: IslandTheme {
@@ -50,12 +51,15 @@ final class AppSettings: ObservableObject {
     @Published var showsMeetingReminders: Bool {
         didSet { defaults.set(showsMeetingReminders, forKey: Key.meetings) }
     }
+    @Published var showsWeatherAlerts: Bool {
+        didSet { defaults.set(showsWeatherAlerts, forKey: Key.weatherAlerts) }
+    }
 
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        defaults.register(defaults: [Key.fullScreen: true, Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true])
+        defaults.register(defaults: [Key.fullScreen: true, Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true, Key.weatherAlerts: true])
         theme = defaults.string(forKey: Key.theme).flatMap(IslandTheme.init) ?? .black
         let savedColors = (defaults.stringArray(forKey: Key.customColors) ?? []).compactMap(ThemeColor.init(hex:))
         customColors = savedColors.count == ThemeColor.defaults.count ? savedColors : ThemeColor.defaults
@@ -68,6 +72,7 @@ final class AppSettings: ObservableObject {
         showsTimerNotices = defaults.bool(forKey: Key.timer)
         showsHeadphones = defaults.bool(forKey: Key.headphones)
         showsMeetingReminders = defaults.bool(forKey: Key.meetings)
+        showsWeatherAlerts = defaults.bool(forKey: Key.weatherAlerts)
     }
 
     func colors(of theme: IslandTheme) -> [Color] {

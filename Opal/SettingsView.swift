@@ -46,6 +46,7 @@ struct SettingsView: View {
 
     let settings: AppSettings
     let music: MusicModel
+    let weather: WeatherModel
     let clipboard: ClipboardModel
     let loginItem: LoginItem
     let updates: UpdateModel
@@ -102,7 +103,7 @@ struct SettingsView: View {
         switch page {
         case .appearance: AppearancePage(settings: settings, music: music)
         case .tabs: TabsPage(settings: settings)
-        case .notch: NotchPage(settings: settings)
+        case .notch: NotchPage(settings: settings, weather: weather)
         case .lockScreen: LockScreenPage()
         case .general: GeneralPage(settings: settings, clipboard: clipboard, loginItem: loginItem, updates: updates)
         }
@@ -155,6 +156,7 @@ private struct TabsPage: View {
 
 private struct NotchPage: View {
     @ObservedObject var settings: AppSettings
+    @ObservedObject var weather: WeatherModel
 
     var body: some View {
         Form {
@@ -164,6 +166,11 @@ private struct NotchPage: View {
                 Toggle("Podłączenie słuchawek", isOn: $settings.showsHeadphones)
                 Toggle("Koniec minutnika i Pomodoro", isOn: $settings.showsTimerNotices)
                 Toggle("Przypomnienia o spotkaniach", isOn: $settings.showsMeetingReminders)
+            }
+            Section {
+                Toggle("Ostrzeżenia o deszczu i burzach", isOn: $settings.showsWeatherAlerts)
+            } footer: {
+                Text("Do godziny przed opadami. Miasto: \(weather.place.name). Zmienisz je w zakładce Pogoda w wyspie.")
             }
             Section {
                 Toggle("Chowaj wyspę na pełnym ekranie", isOn: $settings.hidesInFullScreen)

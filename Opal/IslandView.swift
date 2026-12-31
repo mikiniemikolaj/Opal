@@ -83,6 +83,8 @@ struct IslandView: View {
                 .id(device.uid)
         case .update:
             UpdateBannerView(updates: updates, notchHeight: model.metrics.notchSize.height) { model.bannerClosed.send() }
+        case .weather(let alert):
+            WeatherAlertView(alert: alert, notchHeight: model.metrics.notchSize.height) { model.bannerClosed.send() }
         }
     }
 
