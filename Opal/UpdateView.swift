@@ -103,34 +103,3 @@ struct UpdateMenu: View {
         }
     }
 }
-
-struct UpdateSettings: View {
-    @ObservedObject var updates: UpdateModel
-
-    private var status: String {
-        switch updates.phase {
-        case .idle: "Opal \(updates.version)"
-        case .checking: "Sprawdzam…"
-        case .current: "Opal \(updates.version) to najnowsza wersja"
-        case .available: "Dostępny Opal \(updates.release?.version.description ?? "")"
-        case .downloading: "Pobieram…"
-        case .installing: "Instaluję…"
-        case .failed(let message): message
-        }
-    }
-
-    var body: some View {
-        Section("Aktualizacje") {
-            Toggle("Sprawdzaj automatycznie", isOn: $updates.isAutomatic)
-            LabeledContent(status) {
-                if updates.release != nil {
-                    Button(updates.canInstall ? "Aktualizuj" : "Pobierz") { Task { await updates.update() } }
-                        .disabled(updates.isBusy)
-                } else {
-                    Button("Sprawdź teraz") { Task { await updates.check() } }
-                        .disabled(updates.isBusy)
-                }
-            }
-        }
-    }
-}

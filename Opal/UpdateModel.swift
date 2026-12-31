@@ -17,6 +17,7 @@ final class UpdateModel: ObservableObject {
         static let isAutomatic = "checksForUpdates"
         static let shownVersion = "updateShownVersion"
         static let shownDate = "updateShownDate"
+        static let checkDate = "updateCheckDate"
     }
 
     private static let firstCheck: Duration = .seconds(10)
@@ -30,6 +31,9 @@ final class UpdateModel: ObservableObject {
             defaults.set(isAutomatic, forKey: Key.isAutomatic)
             if isAutomatic != oldValue { start() }
         }
+    }
+    @Published private(set) var checkDate: Date? {
+        didSet { defaults.set(checkDate, forKey: Key.checkDate) }
     }
     let announcements = PassthroughSubject<Void, Never>()
 
@@ -62,6 +66,7 @@ final class UpdateModel: ObservableObject {
         self.defaults = defaults
         defaults.register(defaults: [Key.isAutomatic: true])
         isAutomatic = defaults.bool(forKey: Key.isAutomatic)
+        checkDate = defaults.object(forKey: Key.checkDate) as? Date
     }
 
     var isBusy: Bool {
@@ -83,6 +88,7 @@ final class UpdateModel: ObservableObject {
 
     func checkQuietly(at date: Date = Date()) async {
         guard !isBusy, let latest = try? await feed.latest(), !isBusy else { return }
+        checkDate = Date()
         guard latest.version > version else {
             release = nil
             phase = .idle
@@ -103,6 +109,7 @@ final class UpdateModel: ObservableObject {
         phase = .checking
         do {
             let latest = try await feed.latest()
+            checkDate = Date()
             release = latest.version > version ? latest : nil
             phase = release == nil ? .current : .available
         } catch {

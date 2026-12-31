@@ -7,6 +7,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case notch
     case lockScreen
     case general
+    case updates
 
     var id: Self { self }
 
@@ -17,6 +18,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .notch: "Przy notchu"
         case .lockScreen: "Ekran blokady"
         case .general: "Ogólne"
+        case .updates: "Aktualizacje"
         }
     }
 
@@ -27,6 +29,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .notch: "bell.fill"
         case .lockScreen: "lock.fill"
         case .general: "gearshape.fill"
+        case .updates: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -37,6 +40,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .notch: .orange
         case .lockScreen: .indigo
         case .general: .gray
+        case .updates: .green
         }
     }
 }
@@ -89,7 +93,7 @@ struct SettingsView: View {
             }
             .padding(.bottom, 14)
             ForEach(SettingsPage.allCases) { item in
-                PageButton(page: item, isSelected: page == item) { page = item }
+                PageButton(page: item, isSelected: page == item, updates: updates) { page = item }
             }
             Spacer()
         }
@@ -105,7 +109,8 @@ struct SettingsView: View {
         case .tabs: TabsPage(settings: settings)
         case .notch: NotchPage(settings: settings, weather: weather)
         case .lockScreen: LockScreenPage()
-        case .general: GeneralPage(settings: settings, clipboard: clipboard, loginItem: loginItem, updates: updates)
+        case .general: GeneralPage(settings: settings, clipboard: clipboard, loginItem: loginItem)
+        case .updates: UpdatesPage(updates: updates)
         }
     }
 }
@@ -113,6 +118,7 @@ struct SettingsView: View {
 private struct PageButton: View {
     let page: SettingsPage
     let isSelected: Bool
+    let updates: UpdateModel
     let action: () -> Void
 
     var body: some View {
@@ -126,6 +132,7 @@ private struct PageButton: View {
                 Text(page.title)
                     .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
                 Spacer(minLength: 0)
+                if page == .updates { UpdateBadge(updates: updates) }
             }
             .padding(.horizontal, 8)
             .frame(height: 34)
@@ -202,7 +209,6 @@ private struct GeneralPage: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var clipboard: ClipboardModel
     @ObservedObject var loginItem: LoginItem
-    let updates: UpdateModel
 
     var body: some View {
         Form {
@@ -217,7 +223,6 @@ private struct GeneralPage: View {
                     Text("Działa po otwarciu Opala z folderu Aplikacje.")
                 }
             }
-            UpdateSettings(updates: updates)
             Section {
                 Toggle("Historia schowka", isOn: Binding { clipboard.isEnabled } set: { $0 ? clipboard.enable() : clipboard.disable() })
             } footer: {

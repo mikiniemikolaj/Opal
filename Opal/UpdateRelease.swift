@@ -36,6 +36,7 @@ struct AppRelease: Equatable {
     let page: URL
     let download: URL
     let checksum: String
+    var notes = ""
 }
 
 struct ReleaseFeed {
@@ -64,7 +65,7 @@ struct ReleaseFeed {
               let digest = file.digest, digest.hasPrefix("sha256:") else { return nil }
         let checksum = digest.dropFirst(7).lowercased()
         guard checksum.count == 64, checksum.allSatisfy(\.isHexDigit) else { return nil }
-        return AppRelease(version: version, page: entry.html_url, download: file.browser_download_url, checksum: checksum)
+        return AppRelease(version: version, page: entry.html_url, download: file.browser_download_url, checksum: checksum, notes: entry.body ?? "")
     }
 
     private struct Entry: Decodable {
@@ -76,6 +77,7 @@ struct ReleaseFeed {
 
         let tag_name: String
         let html_url: URL
+        let body: String?
         let draft: Bool
         let prerelease: Bool
         let assets: [File]
