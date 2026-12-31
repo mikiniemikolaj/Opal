@@ -39,7 +39,7 @@ private struct IslandPreview: View {
                         ZStack {
                             ThemeBackdrop(theme: theme)
                                 .opacity(theme == .cover && cover != nil ? 0 : 1)
-                            CoverBackdrop(cover: cover, isVivid: true)
+                            CoverBackdrop(cover: cover)
                                 .opacity(theme == .cover ? 1 : 0)
                         }
                         .animation(.easeInOut(duration: 0.3), value: theme)

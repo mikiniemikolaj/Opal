@@ -153,7 +153,6 @@ struct Cover: @unchecked Sendable {
 
 struct CoverBackdrop: View {
     let cover: Cover?
-    var isVivid = false
 
     var body: some View {
         ZStack {
@@ -162,14 +161,14 @@ struct CoverBackdrop: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .opacity(isVivid ? cover.vividOpacity : 0.42)
+                    .opacity(cover.vividOpacity)
                     .id(ObjectIdentifier(cover.image))
                     .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: isVivid ? 0.06 : 0.12), .init(color: .black, location: isVivid ? 0.55 : 0.85)],
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.06), .init(color: .black, location: 0.55)],
                              startPoint: .top, endPoint: .bottom))
         .animation(.easeInOut(duration: 0.5), value: cover.map { ObjectIdentifier($0.image) })
         .allowsHitTesting(false)
