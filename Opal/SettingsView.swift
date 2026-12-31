@@ -42,7 +42,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-    static let size = CGSize(width: 720, height: 560)
+    static let size = CGSize(width: 720, height: 620)
 
     let settings: AppSettings
     let music: MusicModel

@@ -81,7 +81,7 @@ struct ExpandedView: View {
         .frame(width: model.metrics.expandedSize.width, height: model.metrics.expandedSize.height)
         .background {
             ZStack {
-                ThemeBackdrop(theme: settings.theme)
+                ThemeBackdrop(colors: settings.colors(of: settings.theme))
                     .opacity(showsCover ? 0 : 1)
                 CoverBackdrop(cover: music.cover)
                     .opacity(showsCover ? 1 : 0)

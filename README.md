@@ -38,7 +38,7 @@
 - pełnoekranowy odtwarzacz w kolorach okładki, z tekstem piosenki,
 - cztery style: klasyczny, płyta winylowa, sam tekst i minimalistyczny.
 
-Zębatka w prawym górnym rogu wyspy otwiera okno Opala. Wybierzesz w nim motyw, także taki w kolorach okładki grającego albumu, oraz zmienisz kolejność zakładek i powiadomienia. Opal uruchamia się sam przy logowaniu, co też możesz tam wyłączyć. O nowej wersji powiadomi Cię w wyspie i zainstaluje ją jednym kliknięciem. Na pełnym ekranie wyspa się chowa.
+Zębatka w prawym górnym rogu wyspy otwiera okno Opala. Wybierzesz w nim motyw, także taki w kolorach okładki grającego albumu albo z trzech własnych kolorów, oraz zmienisz kolejność zakładek i powiadomienia. Opal uruchamia się sam przy logowaniu, co też możesz tam wyłączyć. O nowej wersji powiadomi Cię w wyspie i zainstaluje ją jednym kliknięciem. Na pełnym ekranie wyspa się chowa.
 
 ## Wymagania
 

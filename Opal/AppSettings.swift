@@ -1,10 +1,11 @@
 import Combine
-import Foundation
+import SwiftUI
 
 @MainActor
 final class AppSettings: ObservableObject {
     private enum Key {
         static let theme = "islandTheme"
+        static let customColors = "customThemeColors"
         static let tabOrder = "tabOrder"
         static let hiddenTabs = "hiddenTabs"
         static let music = "showsMusicActivity"
@@ -18,6 +19,9 @@ final class AppSettings: ObservableObject {
 
     @Published var theme: IslandTheme {
         didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
+    }
+    @Published var customColors: [ThemeColor] {
+        didSet { defaults.set(customColors.map(\.hex), forKey: Key.customColors) }
     }
     @Published private(set) var tabOrder: [IslandTab] {
         didSet { defaults.set(tabOrder.map(\.rawValue), forKey: Key.tabOrder) }
@@ -53,6 +57,8 @@ final class AppSettings: ObservableObject {
         self.defaults = defaults
         defaults.register(defaults: [Key.fullScreen: true, Key.music: true, Key.battery: true, Key.timer: true, Key.headphones: true, Key.meetings: true])
         theme = defaults.string(forKey: Key.theme).flatMap(IslandTheme.init) ?? .black
+        let savedColors = (defaults.stringArray(forKey: Key.customColors) ?? []).compactMap(ThemeColor.init(hex:))
+        customColors = savedColors.count == ThemeColor.defaults.count ? savedColors : ThemeColor.defaults
         tabOrder = Self.completeOrder(defaults.stringArray(forKey: Key.tabOrder) ?? [])
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(IslandTab.init)).subtracting([.home])
         showsMusicActivity = defaults.bool(forKey: Key.music)
@@ -62,6 +68,10 @@ final class AppSettings: ObservableObject {
         showsTimerNotices = defaults.bool(forKey: Key.timer)
         showsHeadphones = defaults.bool(forKey: Key.headphones)
         showsMeetingReminders = defaults.bool(forKey: Key.meetings)
+    }
+
+    func colors(of theme: IslandTheme) -> [Color] {
+        theme == .custom ? customColors.map(\.backdrop) : theme.colors
     }
 
     var visibleTabs: [IslandTab] {
